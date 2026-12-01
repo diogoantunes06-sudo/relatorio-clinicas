@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 27/11/2026</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 01/12/2026</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 27/11/2026 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 01/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -924,10 +924,11 @@ const ST=[["fin","Finalizado"],["fal","Falta"],["can","Cancelado"],["esp","Sem a
 function rot(m){
   const nome=(clinicaNome(m)||"").toLowerCase();
   const r={pac:"Pacientes únicos",pacSub:"cadastros distintos",pacForm:"Pacientes únicos (cadastros distintos)",serv:"Disciplina ou serviço",servTitulo:"Atendimentos por disciplina ou serviço",servDesc:"Volume de agendamentos por componente curricular ou serviço",servAdd:"+ Adicionar disciplina ou serviço"};
-  if(nome.includes("veterin")) Object.assign(r,{pac:"Animais atendidos",pacSub:"pacientes distintos",pacForm:"Animais atendidos (pacientes distintos)"});
+  if(nome.includes("veterin")) Object.assign(r,{pac:"Animais atendidos",pacSub:"pacientes distintos",pacForm:"Animais atendidos (pacientes distintos)",vet:true});
   if(nome.includes("enfermagem")) Object.assign(r,{serv:"Procedimento",servTitulo:"Atendimentos por procedimento",servDesc:"Volume de atendimentos por tipo de procedimento",servAdd:"+ Adicionar procedimento"});
   r.nucleo=/^(nae|napp|nai|naf|nupps|npj) ·/.test(nome);
   r.sub=anual()?"Relatório anual de atendimentos clínicos":"Relatório de acompanhamento de atendimentos clínicos"; r.turma="Turma / período"; r.novos="Novos pacientes"; r.novosForm="Novos pacientes no período";
+  if(r.vet){ r.novos="Novos animais"; r.novosForm="Novos animais no período"; }
   if(r.nucleo) Object.assign(r,{pac:"Pessoas atendidas",pacSub:"pessoas distintas",pacForm:"Pessoas atendidas (pessoas distintas)",serv:"Motivo da procura",servTitulo:"Atendimentos por motivo da procura",servDesc:"Volume de atendimentos por motivo da procura",servAdd:"+ Adicionar motivo",sub:anual()?"Relatório anual de atendimentos do núcleo":"Relatório de acompanhamento de atendimentos do núcleo",turma:"Curso / período",novos:"Novos atendidos",novosForm:"Novos atendidos no período"});
   return r;
 }
@@ -973,7 +974,7 @@ function aplicarRotulos(){
   $("aviso-sigilo").textContent=siglaDe(state.meta)==="NPJ"?"Relatório do NPJ: informe apenas números agregados. Não inclua nomes das partes, números de processo nem detalhes dos casos, em respeito ao sigilo profissional.":"Relatório de núcleo: informe apenas números agregados. Não inclua nomes, matrículas, laudos ou detalhes de casos das pessoas atendidas.";
   renderEspec();
   const sg=siglaDe(state.meta), dEl=document.querySelector('[data-tx="dDesc"]');
-  if(sg&&dEl) dEl.textContent=`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
+  if(sg&&dEl&&ESPEC[sg].motivos) dEl.textContent=`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
   const fin=tx("fin"), esp=tx("esp");
   if(ST[0][1]!==fin||ST[3][1]!==esp){
     ST[0][1]=fin; ST[3][1]=esp;
@@ -1239,6 +1240,15 @@ function kpisAcomp(m){
   return [["novos",rot(m).novos],["retornos","Retornos"],["espera",rot(m).nucleo?"Aguardando atendimento":"Lista de espera"],["encam","Encaminhamentos"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
 }
 const ESPEC={
+  VET:{titulo:"da Veterinária",campos:[
+    ["atend","Atendimentos clínicos realizados","ex.: consultas, retornos, vacinas e procedimentos com o tutor presente"],
+    ["aulas","Aulas práticas realizadas na clínica","ex.: aulas de disciplinas dadas na clínica com animais (Semiologia, Clínica Médica, Cirurgia)"],
+    ["alunosAulas","Alunos participantes das aulas práticas","ex.: soma dos alunos presentes em todas as aulas práticas do mês"],
+    ["animaisAulas","Animais utilizados nas aulas práticas","ex.: animais examinados ou atendidos durante as aulas"],
+    ["caes","Cães atendidos","ex.: total de cães atendidos no mês (pacientes distintos)"],
+    ["gatos","Gatos atendidos","ex.: total de gatos atendidos no mês (pacientes distintos)"],
+    ["silvestres","Silvestres e exóticos atendidos","ex.: aves, répteis, roedores, animais resgatados"],
+    ["grandes","Grandes animais atendidos","ex.: equinos, bovinos, caprinos, ovinos"]]},
   NAE:{campos:[
     ["risco","Alunos em risco de evasão identificados","ex.: alunos com muitas faltas ou reprovados em várias disciplinas"],
     ["contatos","Alunos contatados por faltas ou baixo rendimento","ex.: ligações, e-mails ou mensagens feitas a alunos faltosos"],
@@ -1246,10 +1256,11 @@ const ESPEC={
     ["regularizados","Alunos que regularizaram a frequência","ex.: alunos contatados que voltaram a frequentar as aulas"]],
    motivos:"excesso de faltas, pedido de abono, baixo rendimento, intenção de trancar ou desistir, dificuldade de adaptação"},
   NAPP:{campos:[
-    ["individuais","Atendimentos psicopedagógicos individuais","ex.: cada sessão de atendimento com um aluno"],
-    ["grupo","Atendimentos em grupo","ex.: oficinas de organização dos estudos, rodas de conversa"],
-    ["nivelamento","Alunos no Programa de Nivelamento","ex.: inscritos em Português, Matemática e Estatística ou Informática"],
-    ["sep","Encaminhamentos ao SEP","ex.: alunos encaminhados ao Serviço Escola de Psicologia"]],
+    ["pei","Elaboração do PEI (NAPP e NAI)","ex.: Planos Educacionais Individualizados elaborados no mês, em conjunto com o NAI"],
+    ["intersetoriais","Atendimentos intersetoriais","ex.: atendimentos feitos em conjunto com coordenação de curso, NAE, NAI ou SEP"],
+    ["provas","Aplicação de prova (alunos com questões psicológicas)","ex.: provas aplicadas em sala separada ou com acompanhamento do núcleo"],
+    ["enc_nae","Encaminhamentos ao NAE","ex.: alunos encaminhados ao Núcleo de Acompanhamento do Estudante"],
+    ["enc_nai","Encaminhamentos ao NAI","ex.: alunos encaminhados ao Núcleo de Acessibilidade e Inclusão"]],
    motivos:"dificuldade de aprendizagem, ansiedade em provas, organização dos estudos, sofrimento emocional, orientação a docentes"},
   NAI:{campos:[
     ["acompanhados","Estudantes com deficiência ou necessidades específicas acompanhados","ex.: estudantes com acompanhamento ativo do núcleo no mês"],
@@ -1279,14 +1290,15 @@ const ESPEC={
     ["estagiarios","Alunos estagiários atuando","ex.: alunos da prática jurídica que atenderam no núcleo no mês"]],
    motivos:"família (divórcio, alimentos, guarda), consumidor, previdenciário, trabalhista, sucessões e inventário, regularização de documentos"}
 };
-function siglaDe(m){const sg=(clinicaNome(m)||"").split(" · ")[0]; return ESPEC[sg]?sg:"";}
+function siglaDe(m){const nm=clinicaNome(m)||""; if(/veterin/i.test(nm)) return "VET"; const sg=nm.split(" · ")[0]; return ESPEC[sg]?sg:"";}
+function tituloEspec(sg){return ESPEC[sg]&&ESPEC[sg].titulo?ESPEC[sg].titulo:"do "+sg;}
 function renderEspec(){
   const sg=siglaDe(state.meta), box=$("wrap-espec");
   box.hidden=!sg; if(!sg){ $("espec-campos").innerHTML=""; box.dataset.sg=""; return; }
   if(box.dataset.sg===sg) return;
   box.dataset.sg=sg;
   if(!state.meta.espec||typeof state.meta.espec!=="object") state.meta.espec={};
-  $("espec-tit").textContent="Indicadores específicos do "+sg;
+  $("espec-tit").textContent="Indicadores específicos "+tituloEspec(sg);
   $("espec-campos").innerHTML=ESPEC[sg].campos.map(([k,l,ex])=>`<label class="f">${esc(l)}${ex?`<span class="ex">${esc(ex)}</span>`:""} <input id="es-${sg}-${k}" data-es="${k}" type="number" min="0" inputmode="numeric" value="${esc(state.meta.espec[k]??"")}"></label>`).join("");
 }
 function kpisEspec(m){
@@ -1320,7 +1332,7 @@ function renderPainel(){
   $("p-kpis2").innerHTML=k2.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join("");
   const k4=kpisEspec(m);
   $("p-kpis4").hidden=!k4.length;
-  $("p-kpis4").innerHTML=k4.length?`<div class="kpi" style="grid-column:1/-1;border-right:0;padding-bottom:0"><div class="l">Indicadores do ${esc(siglaDe(m))}</div></div>`+k4.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join(""):"";
+  $("p-kpis4").innerHTML=k4.length?`<div class="kpi" style="grid-column:1/-1;border-right:0;padding-bottom:0"><div class="l">Indicadores ${esc(tituloEspec(siglaDe(m)))}</div></div>`+k4.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join(""):"";
   const k3=kpisPublico(m);
   $("p-kpis3").hidden=!k3.length;
   $("p-kpis3").innerHTML=k3.length?`<div class="kpi" style="grid-column:1/-1;border-right:0;padding-bottom:0"><div class="l">Público atendido</div></div>`+k3.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join(""):"";
@@ -1415,7 +1427,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"27/11/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"01/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
@@ -1662,7 +1674,7 @@ function montarPDF(){
     lista.forEach(([v,l],i)=>{const x=x0+i*w2, L=linhas[i]; fill(C.white); draw(C.line); pdf.setLineWidth(0.25); pdf.rect(x,y2,w2,h2,"FD"); font(13,"bold"); ink(C.wine2); T_(v,x+4,y2+h2/2+2.4); const vw=pdf.getTextWidth(v); font(7.3,"bold"); ink(C.fg); T_(L,x+4+vw+3,y2+h2/2+2-(L.length-1)*1.7);});
     y2+=h2+2; y=y2+3;
   };
-  tira(kpisAcomp(m)); tira(kpisPublico(m),"Público atendido"); tira(kpisEspec(m),"Indicadores do "+siglaDe(m));
+  tira(kpisAcomp(m)); tira(kpisPublico(m),"Público atendido"); tira(kpisEspec(m),"Indicadores "+tituloEspec(siglaDe(m)));
   // Volume semanal
   const lSem=leituraDe("l-semanal"), lDon=leituraDe("l-donut");
   const wA=CW*0.63, wB=CW-wA-5, xB=M+wA+5;
