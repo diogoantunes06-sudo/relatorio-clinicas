@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 01/12/2026</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v3</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 01/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v3 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -307,6 +307,12 @@ body.capturing .wrap{width:1180px;max-width:none}
           <label class="f">Comunidade externa <input id="m-pub-externos" type="number" min="0" inputmode="numeric"></label>
           <label class="f">Casos em acompanhamento contínuo <input id="m-acomp" type="number" min="0" inputmode="numeric"></label>
         </div>
+      </div>
+      <div id="wrap-admissao" hidden style="margin-top:14px">
+        <div class="hint" style="margin:0 0 4px;font-weight:600;color:var(--fg)">Atendimentos por forma de ingresso</div>
+        <p class="desc" style="margin:0 0 8px">Como as pessoas atendidas ingressaram na instituição. <b>Atendidos</b>: pessoas distintas (quem veio 8 vezes conta 1). <b>Atendimentos</b>: total de vezes que foram atendidas no período. Professores, técnicos e comunidade externa entram em "Sem informação" ou numa linha própria.</p>
+        <div class="tbl-wrap"><table class="ed" id="t-admissao"></table></div>
+        <div class="row-actions"><button class="btn" type="button" data-add="admissao">+ Adicionar forma de ingresso</button></div>
       </div>
       <div class="fields" style="margin-top:14px">
         <label class="f">Destaque 1: nome <input id="d0-titulo" type="text" placeholder="Ex.: Atendimentos infantis"></label>
@@ -419,6 +425,11 @@ body.capturing .wrap{width:1180px;max-width:none}
         <p class="desc">Maior volume no período</p>
         <div id="p-ranking"></div>
       </div>
+    </div>
+    <div class="card" id="card-admissao" hidden>
+      <h2>Atendimentos por forma de ingresso</h2>
+      <p class="desc">Pessoas atendidas e total de atendimentos, por forma de ingresso na instituição</p>
+      <div id="p-admissao"></div>
     </div>
     <div class="card" id="card-acoes" hidden>
       <h2>Ações de extensão e evidências</h2>
@@ -892,7 +903,7 @@ const EXEMPLO={
 function vazio(){
   return {exemplo:false,meta:{clinica:"",outra:"",campus:"",inicio:"",fim:"",semanas:"",resp:"",cargo:"",matr:"",pacientes:"",novos:"",retornos:"",espera:"",encam:"",pubAlunos:"",pubDocentes:"",pubTecnicos:"",pubExternos:"",acomp:"",tipo:"mensal",ano:"",mesRef:"",destAno:"",obs:"",fonte:""},
     semanas:[{label:"",fin:"",fal:"",can:""}],turmas:[{label:"",fin:"",fal:"",can:""}],servicos:[{label:"",total:""}],
-    destaques:[{titulo:"",valor:"",nota:""},{titulo:"",valor:"",nota:""}],ranking:[],acoes:[]};
+    destaques:[{titulo:"",valor:"",nota:""},{titulo:"",valor:"",nota:""}],ranking:[],acoes:[],admissao:admPadrao()};
 }
 const clone=o=>JSON.parse(JSON.stringify(o));
 let state;
@@ -916,8 +927,11 @@ const TABLES={
   semanas:{cols:[["label","Semana (ex.: 10/09 a 14/09)","text"],["fin","Finalizado","num"],["fal","Falta","num"],["can","Cancelado","num"],["esp","Sem agendamento","num"]],total:true},
   turmas:{cols:[["label","Turma / período","text"],["fin","Finalizado","num"],["fal","Falta","num"],["can","Cancelado","num"],["esp","Sem agendamento","num"]],total:true},
   servicos:{cols:[["label","Disciplina ou serviço","text"],["total","Agendamentos","num"]],total:false},
-  ranking:{cols:[["label","Dupla, equipe ou preceptor","text"],["total","Atendimentos","num"]],total:false}
+  ranking:{cols:[["label","Dupla, equipe ou preceptor","text"],["total","Atendimentos","num"]],total:false},
+  admissao:{cols:[["label","Forma de ingresso","text"],["pessoas","Atendidos (pessoas)","num"],["atend","Atendimentos","num"]],total:false,soma:true}
 };
+const ADM_PADRAO=["Passaporte Universitário","COUNI","Pagante","Filantropia","Bolsa Funcionário","Sem informação"];
+function admPadrao(){return ADM_PADRAO.map(l=>({label:l,pessoas:"",atend:""}));}
 function rowAg(r){return n(r.fin)+n(r.fal)+n(r.can)}
 function rowTotal(r){return rowAg(r)+n(r.esp)}
 const ST=[["fin","Finalizado"],["fal","Falta"],["can","Cancelado"],["esp","Sem agendamento"]];
@@ -929,7 +943,8 @@ function rot(m){
   r.nucleo=/^(nae|napp|nai|naf|nupps|npj) ·/.test(nome);
   r.sub=anual()?"Relatório anual de atendimentos clínicos":"Relatório de acompanhamento de atendimentos clínicos"; r.turma="Turma / período"; r.novos="Novos pacientes"; r.novosForm="Novos pacientes no período";
   if(r.vet){ r.novos="Novos animais"; r.novosForm="Novos animais no período"; }
-  if(r.nucleo) Object.assign(r,{pac:"Pessoas atendidas",pacSub:"pessoas distintas",pacForm:"Pessoas atendidas (pessoas distintas)",serv:"Motivo da procura",servTitulo:"Atendimentos por motivo da procura",servDesc:"Volume de atendimentos por motivo da procura",servAdd:"+ Adicionar motivo",sub:anual()?"Relatório anual de atendimentos do núcleo":"Relatório de acompanhamento de atendimentos do núcleo",turma:"Curso / período",novos:"Novos atendidos",novosForm:"Novos atendidos no período"});
+  if(r.nucleo) Object.assign(r,{pac:"Pessoas atendidas",pacSub:"pessoas distintas",pacForm:"Pessoas atendidas (pessoas distintas)",serv:"Motivo da procura",servTitulo:"Atendimentos por motivo da procura",servDesc:"Volume de atendimentos por motivo da procura",servAdd:"+ Adicionar motivo",sub:anual()?"Relatório anual de atendimentos do núcleo":"Relatório de acompanhamento de atendimentos do núcleo",turma:"Curso",novos:"Novos atendidos",novosForm:"Novos atendidos no período"});
+  if(/^npj ·/.test(nome)) Object.assign(r,{npj:true,serv:"Área do Direito (assunto)",servTitulo:"Atendimentos por área do Direito",servDesc:"Volume de atendimentos por área do Direito (assunto do caso)",servAdd:"+ Adicionar área do Direito"});
   return r;
 }
 const TX={
@@ -940,7 +955,7 @@ const TX={
   cAdd:["+ Adicionar turma","+ Adicionar curso"],
   dDesc:[null,"Total de atendimentos por motivo da procura (ex.: dificuldade de aprendizagem, ansiedade, excesso de faltas, adaptação de prova, orientação sobre imposto de renda, acesso a benefícios sociais)."],
   eDesc:[null,"Indicadores do núcleo (preencha os que o núcleo controla), o público atendido e até dois destaques próprios (ex.: planos de acompanhamento individual, abonos de falta lançados, declarações de IR entregues)."],
-  labRet:["Retornos","Retornos (atendimentos de continuidade)"],
+  labRet:["Retornos","Atendimentos de recorrência (retornos de quem já foi atendido)"],
   labEsp:["Lista de espera no fim do período","Aguardando atendimento no fim do período"],
   labEnc:["Encaminhamentos a outros serviços","Encaminhamentos (internos ou externos)"],
   fTit:["Duplas ou equipes com mais atendimentos","Profissionais ou estagiários com mais atendimentos"],
@@ -970,11 +985,11 @@ function aplicarRotulos(){
   const lab0=an?"Mês":"Semana (ex.: 10/09 a 14/09)";
   if(TABLES.semanas.cols[0][1]!==lab0){TABLES.semanas.cols[0][1]=lab0; renderTable("semanas");}
   document.querySelectorAll("[data-tx]").forEach(el=>{const v=tx(el.dataset.tx); if(el.innerHTML!==v) el.innerHTML=v;});
-  $("wrap-publico").hidden=!r.nucleo; $("aviso-sigilo").hidden=!r.nucleo;
+  $("wrap-publico").hidden=!r.nucleo; $("wrap-admissao").hidden=!r.nucleo||!!r.npj; $("aviso-sigilo").hidden=!r.nucleo;
   $("aviso-sigilo").textContent=siglaDe(state.meta)==="NPJ"?"Relatório do NPJ: informe apenas números agregados. Não inclua nomes das partes, números de processo nem detalhes dos casos, em respeito ao sigilo profissional.":"Relatório de núcleo: informe apenas números agregados. Não inclua nomes, matrículas, laudos ou detalhes de casos das pessoas atendidas.";
   renderEspec();
   const sg=siglaDe(state.meta), dEl=document.querySelector('[data-tx="dDesc"]');
-  if(sg&&dEl&&ESPEC[sg].motivos) dEl.textContent=`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
+  if(sg&&dEl&&ESPEC[sg].motivos) dEl.textContent=sg==="NPJ"?`Total de atendimentos por área do Direito, ou seja, o assunto de cada caso (ex.: ${ESPEC[sg].motivos}). Uma linha por área.`:`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
   const fin=tx("fin"), esp=tx("esp");
   if(ST[0][1]!==fin||ST[3][1]!==esp){
     ST[0][1]=fin; ST[3][1]=esp;
@@ -1000,6 +1015,9 @@ function renderTable(key){
     const s=k=>rows.reduce((a,r)=>a+n(r[k]),0);
     h+=`<tfoot><tr><td>Total</td>${ST.map(([f])=>`<td id="${key}-s-${f}">${fmt(s(f))}</td>`).join("")}<td id="${key}-st">${fmt(rows.reduce((a,r)=>a+rowTotal(r),0))}</td><td></td></tr></tfoot>`;
   }
+  if(cfg.soma&&rows.length){
+    h+=`<tfoot><tr>${cfg.cols.map(([f,,type],j)=>`<td id="${key}-s-${f}"${type==="num"?' style="text-align:right"':""}>${j===0?"Total":fmt(rows.reduce((a,r)=>a+n(r[f]),0))}</td>`).join("")}<td></td></tr></tfoot>`;
+  }
   t.innerHTML=h;
 }
 function updateTotals(key){
@@ -1015,6 +1033,7 @@ function fillForm(){
   for(const [k,id] of Object.entries(META_IDS)) $(id).value=state.meta[k]??"";
   state.destaques.forEach((d,i)=>{$(`d${i}-titulo`).value=d.titulo??"";$(`d${i}-valor`).value=d.valor??"";$(`d${i}-nota`).value=d.nota??"";});
   $("m-tipo").value=state.meta.tipo==="anual"?"anual":"mensal";
+  if(!Array.isArray(state.admissao)||!state.admissao.length) state.admissao=admPadrao();
   syncClinicaSelect();
   Object.keys(TABLES).forEach(renderTable);
   if(!Array.isArray(state.acoes)) state.acoes=[];
@@ -1031,7 +1050,7 @@ document.addEventListener("input",e=>{
   if(el.id==="m-ano"){ state.meta.ano=el.value; datasDoAno(); }
   if(el.id==="m-mesref"){ state.meta.mesRef=el.value; datasDoMes(); }
   if(el.dataset.es){ if(!state.meta.espec||typeof state.meta.espec!=="object") state.meta.espec={}; state.meta.espec[el.dataset.es]=el.value; save(); return; }
-  if(el.dataset.k){const {k,i,f}=el.dataset; state[k][+i][f]=el.value; if(TABLES[k].total) updateTotals(k);}
+  if(el.dataset.k){const {k,i,f}=el.dataset; state[k][+i][f]=el.value; if(TABLES[k].total) updateTotals(k); if(TABLES[k].soma) TABLES[k].cols.forEach(([c,,ty])=>{const e=$(`${k}-s-${c}`); if(e&&ty==="num") e.textContent=fmt(state[k].reduce((a,r)=>a+n(r[c]),0));});}
   else{
     const metaKey=Object.keys(META_IDS).find(k=>META_IDS[k]===el.id);
     if(metaKey){state.meta[metaKey]=el.value; if(metaKey==="clinica") $("wrap-outra").hidden=el.value!=="Outra";}
@@ -1233,11 +1252,12 @@ function kpisBase(T,m,vazio){
     [fmt(T.fal),"Faltas",pct(T.fal,T.ag)+base,false]
   ];
   if(comEsp) k.push([fmt(T.esp),tx("esp"),pct(T.esp,T.total)+" do total"+(r.nucleo?" · sem horário marcado":" · demanda espontânea"),false]);
-  k.push([n(m.pacientes)?fmt(m.pacientes):vazio,r.pac,r.pacSub,false]);
+  const atendReal=T.fin+T.esp, media=r.nucleo&&n(m.pacientes)&&atendReal?(atendReal/n(m.pacientes)).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}):"";
+  k.push([n(m.pacientes)?fmt(m.pacientes):vazio,r.pac,media?`${r.pacSub} · média de ${media} atendimentos por pessoa`:r.pacSub,false]);
   return k;
 }
 function kpisAcomp(m){
-  return [["novos",rot(m).novos],["retornos","Retornos"],["espera",rot(m).nucleo?"Aguardando atendimento":"Lista de espera"],["encam","Encaminhamentos"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
+  return [["novos",rot(m).novos],["retornos",rot(m).nucleo?"Atendimentos de recorrência":"Retornos"],["espera",rot(m).nucleo?"Aguardando atendimento":"Lista de espera"],["encam","Encaminhamentos"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
 }
 const ESPEC={
   VET:{titulo:"da Veterinária",campos:[
@@ -1250,6 +1270,9 @@ const ESPEC={
     ["silvestres","Silvestres e exóticos atendidos","ex.: aves, répteis, roedores, animais resgatados"],
     ["grandes","Grandes animais atendidos","ex.: equinos, bovinos, caprinos, ovinos"]]},
   NAE:{campos:[
+    ["presencial","Atendimentos presenciais","ex.: atendimentos feitos na sala do NAE ou em outro espaço do campus"],
+    ["remoto","Atendimentos remotos","ex.: por videochamada (Teams, Meet), telefone ou e-mail"],
+    ["whatsapp","Atendimentos via WhatsApp","ex.: atendimentos resolvidos por mensagem no WhatsApp do núcleo"],
     ["risco","Alunos em risco de evasão identificados","ex.: alunos com muitas faltas ou reprovados em várias disciplinas"],
     ["contatos","Alunos contatados por faltas ou baixo rendimento","ex.: ligações, e-mails ou mensagens feitas a alunos faltosos"],
     ["abonos","Abonos de falta lançados","ex.: faltas abonadas com atestado ou outro documento válido"],
@@ -1313,6 +1336,10 @@ function kpisPublico(m){
 function statusAtivos(T){return ST.filter(([f])=>f!=="esp"||T.esp>0)}
 
 /* ---------- Painel ---------- */
+function admValidas(st,m){
+  if(!rot(m).nucleo||rot(m).npj||!Array.isArray(st.admissao)) return [];
+  return st.admissao.filter(r=>r.label&&(n(r.pessoas)||n(r.atend)));
+}
 function renderPainel(){
   const s=state, m=s.meta, T=totalsOf(s.semanas), TT=totalsOf(s.turmas);
   const aviso=[];
@@ -1384,6 +1411,13 @@ function renderPainel(){
   }
 
   // Serviços
+  const AD=admValidas(s,m); $("card-admissao").hidden=!AD.length;
+  if(AD.length){
+    const tp=AD.reduce((a,r)=>a+n(r.pessoas),0), ta=AD.reduce((a,r)=>a+n(r.atend),0);
+    $("p-admissao").innerHTML=`<table class="ed" style="width:100%"><thead><tr><th>Forma de ingresso</th><th style="text-align:right">Atendidos</th><th style="text-align:right">Atendimentos</th><th style="text-align:right">% dos atendimentos</th></tr></thead><tbody>`+
+      AD.map(r=>`<tr><td>${esc(r.label)}</td><td style="text-align:right">${fmt(n(r.pessoas))}</td><td style="text-align:right">${fmt(n(r.atend))}</td><td style="text-align:right">${pct(n(r.atend),ta)}</td></tr>`).join("")+
+      `</tbody><tfoot><tr><td><b>Total</b></td><td style="text-align:right"><b>${fmt(tp)}</b></td><td style="text-align:right"><b>${fmt(ta)}</b></td><td style="text-align:right"><b>100,0%</b></td></tr></tfoot></table>`;
+  }
   const SV=s.servicos.filter(r=>n(r.total)>0).slice().sort((a,b)=>n(b.total)-n(a.total));
   if(!SV.length){$("p-servicos").innerHTML='<p class="empty">Preencha a seção D para ver o gráfico.</p>';$("l-servicos").hidden=true;}
   else{
@@ -1427,7 +1461,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"01/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"02/12/2026 v3",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
@@ -1776,6 +1810,21 @@ function montarPDF(){
       RK.forEach(r=>{font(7); ink(C.fg); const l=wrap(r.label,w-34).slice(0,2); T_(l,xR+5,yy+2.4); const bx=xR+w-28; fill(C.soft); pdf.roundedRect(bx,yy,16,3,0.8,0.8,"F"); fill(C.gold); pdf.roundedRect(bx,yy,Math.max(1.5,n(r.total)/max*16),3,0.8,0.8,"F"); font(7,"bold"); T_(fmt(n(r.total)),xR+w-5,yy+2.4,{align:"right"}); yy+=3+l.length*3.2;});
     }
     y+=hBox+5;
+  }
+
+  const ADp=admValidas(s,m);
+  if(ADp.length){
+    const tp=ADp.reduce((a,r)=>a+n(r.pessoas),0), ta=ADp.reduce((a,r)=>a+n(r.atend),0), rh=6, hA=19+(ADp.length+1)*rh+3;
+    if(y+hA>PH-14) y=novaPagina();
+    caixa(M,y,CW,hA,"Atendimentos por forma de ingresso","Pessoas atendidas (distintas) e total de atendimentos no período, por forma de ingresso na instituição");
+    const c1=M+6, c2=M+CW*0.55, c3=M+CW*0.72, c4=M+CW-6;
+    let yy=y+18; font(6.8,"bold"); ink(C.muted);
+    T_("Forma de ingresso",c1,yy); T_("Atendidos",c2,yy,{align:"right"}); T_("Atendimentos",c3,yy,{align:"right"}); T_("% dos atendimentos",c4,yy,{align:"right"});
+    ADp.forEach((r,i)=>{yy+=rh; if(i%2===0){fill(C.bg); pdf.rect(M+4,yy-4,CW-8,rh,"F");} font(7.4); ink(C.fg); T_(String(r.label),c1,yy); T_(fmt(n(r.pessoas)),c2,yy,{align:"right"}); T_(fmt(n(r.atend)),c3,yy,{align:"right"});
+      const w=24, bx=c4-w-16; fill(C.soft); pdf.roundedRect(bx,yy-2.6,w,3,0.8,0.8,"F"); fill(C.wine2); pdf.roundedRect(bx,yy-2.6,Math.max(1,ta?n(r.atend)/ta*w:0),3,0.8,0.8,"F"); T_(pct(n(r.atend),ta),c4,yy,{align:"right"});});
+    yy+=rh; fill(C.goldSoft); pdf.rect(M+4,yy-4,CW-8,rh,"F"); font(7.4,"bold"); ink(C.fg);
+    T_("Total",c1,yy); T_(fmt(tp),c2,yy,{align:"right"}); T_(fmt(ta),c3,yy,{align:"right"}); T_("100,0%",c4,yy,{align:"right"});
+    y+=hA+5;
   }
 
   if(anual()&&m.destAno){
