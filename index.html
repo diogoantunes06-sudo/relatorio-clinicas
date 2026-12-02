@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v3</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v4</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v3 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v4 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -1280,10 +1280,11 @@ const ESPEC={
    motivos:"excesso de faltas, pedido de abono, baixo rendimento, intenção de trancar ou desistir, dificuldade de adaptação"},
   NAPP:{campos:[
     ["pei","Elaboração do PEI (NAPP e NAI)","ex.: Planos Educacionais Individualizados elaborados no mês, em conjunto com o NAI"],
-    ["intersetoriais","Atendimentos intersetoriais","ex.: atendimentos feitos em conjunto com coordenação de curso, NAE, NAI ou SEP"],
+    ["intersetoriais","Atendimentos intersetoriais","ex.: atendimentos feitos em conjunto com coordenação de curso, NAE ou NAI"],
     ["provas","Aplicação de prova (alunos com questões psicológicas)","ex.: provas aplicadas em sala separada ou com acompanhamento do núcleo"],
     ["enc_nae","Encaminhamentos ao NAE","ex.: alunos encaminhados ao Núcleo de Acompanhamento do Estudante"],
-    ["enc_nai","Encaminhamentos ao NAI","ex.: alunos encaminhados ao Núcleo de Acessibilidade e Inclusão"]],
+    ["enc_nai","Encaminhamentos ao NAI","ex.: alunos encaminhados ao Núcleo de Acessibilidade e Inclusão"],
+    ["enc_sep","Encaminhamentos ao SEP e outros","ex.: SEP (Serviço Escola de Psicologia) e serviços externos, como CAPS, UBS ou CRAS"]],
    motivos:"dificuldade de aprendizagem, ansiedade em provas, organização dos estudos, sofrimento emocional, orientação a docentes"},
   NAI:{campos:[
     ["acompanhados","Estudantes com deficiência ou necessidades específicas acompanhados","ex.: estudantes com acompanhamento ativo do núcleo no mês"],
@@ -1461,7 +1462,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"02/12/2026 v3",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"02/12/2026 v4",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
