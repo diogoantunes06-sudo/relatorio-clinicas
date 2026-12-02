@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v4</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v5</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v4 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v5 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -988,6 +988,7 @@ function aplicarRotulos(){
   $("wrap-publico").hidden=!r.nucleo; $("wrap-admissao").hidden=!r.nucleo||!!r.npj; $("aviso-sigilo").hidden=!r.nucleo;
   $("aviso-sigilo").textContent=siglaDe(state.meta)==="NPJ"?"Relatório do NPJ: informe apenas números agregados. Não inclua nomes das partes, números de processo nem detalhes dos casos, em respeito ao sigilo profissional.":"Relatório de núcleo: informe apenas números agregados. Não inclua nomes, matrículas, laudos ou detalhes de casos das pessoas atendidas.";
   renderEspec();
+  { const le=document.querySelector('[data-tx="labEnc"]'); if(le&&siglaDe(state.meta)==="NAPP") le.textContent="Encaminhamentos (SEP e outros)"; }
   const sg=siglaDe(state.meta), dEl=document.querySelector('[data-tx="dDesc"]');
   if(sg&&dEl&&ESPEC[sg].motivos) dEl.textContent=sg==="NPJ"?`Total de atendimentos por área do Direito, ou seja, o assunto de cada caso (ex.: ${ESPEC[sg].motivos}). Uma linha por área.`:`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
   const fin=tx("fin"), esp=tx("esp");
@@ -1257,7 +1258,7 @@ function kpisBase(T,m,vazio){
   return k;
 }
 function kpisAcomp(m){
-  return [["novos",rot(m).novos],["retornos",rot(m).nucleo?"Atendimentos de recorrência":"Retornos"],["espera",rot(m).nucleo?"Aguardando atendimento":"Lista de espera"],["encam","Encaminhamentos"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
+  return [["novos",rot(m).novos],["retornos",rot(m).nucleo?"Atendimentos de recorrência":"Retornos"],["espera",rot(m).nucleo?"Aguardando atendimento":"Lista de espera"],["encam",siglaDe(m)==="NAPP"?"Encaminhamentos (SEP e outros)":"Encaminhamentos"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
 }
 const ESPEC={
   VET:{titulo:"da Veterinária",campos:[
@@ -1283,8 +1284,7 @@ const ESPEC={
     ["intersetoriais","Atendimentos intersetoriais","ex.: atendimentos feitos em conjunto com coordenação de curso, NAE ou NAI"],
     ["provas","Aplicação de prova (alunos com questões psicológicas)","ex.: provas aplicadas em sala separada ou com acompanhamento do núcleo"],
     ["enc_nae","Encaminhamentos ao NAE","ex.: alunos encaminhados ao Núcleo de Acompanhamento do Estudante"],
-    ["enc_nai","Encaminhamentos ao NAI","ex.: alunos encaminhados ao Núcleo de Acessibilidade e Inclusão"],
-    ["enc_sep","Encaminhamentos ao SEP e outros","ex.: SEP (Serviço Escola de Psicologia) e serviços externos, como CAPS, UBS ou CRAS"]],
+    ["enc_nai","Encaminhamentos ao NAI","ex.: alunos encaminhados ao Núcleo de Acessibilidade e Inclusão"]],
    motivos:"dificuldade de aprendizagem, ansiedade em provas, organização dos estudos, sofrimento emocional, orientação a docentes"},
   NAI:{campos:[
     ["acompanhados","Estudantes com deficiência ou necessidades específicas acompanhados","ex.: estudantes com acompanhamento ativo do núcleo no mês"],
@@ -1462,7 +1462,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"02/12/2026 v4",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"02/12/2026 v5",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
