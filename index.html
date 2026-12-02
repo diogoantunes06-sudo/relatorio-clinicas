@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v5</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v6</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v5 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v6 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -217,7 +217,6 @@ body.capturing .wrap{width:1180px;max-width:none}
       <span class="hint" id="rascunho-status">O preenchimento fica salvo neste navegador até o envio.</span>
       <div class="row-actions" style="margin:0">
         <button class="btn" id="btn-limpar" type="button">Limpar e começar</button>
-        <button class="btn" id="btn-exemplo" type="button">Carregar exemplo</button>
         <button class="btn" id="btn-rasc-salvar" type="button">Salvar rascunho em arquivo</button>
         <label class="btn" for="rasc-file">Abrir rascunho</label>
         <input id="rasc-file" type="file" accept=".json,application/json" hidden>
@@ -269,7 +268,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <div class="row-actions"><button class="btn" type="button" data-add="semanas" id="btn-add-sem">+ Adicionar semana</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-C">
       <div class="step"><span class="n">C</span><h2 data-tx="cTit">Agendamentos por turma</h2></div>
       <p class="desc" data-tx="cDesc">Mesmos agendamentos da seção B, agora divididos por período do curso. O total deve bater com o da seção B.</p>
       <div class="tbl-wrap"><table class="ed" id="t-turmas"></table></div>
@@ -284,7 +283,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <div class="row-actions"><button class="btn" type="button" data-add="servicos" id="btn-add-serv">+ Adicionar disciplina ou serviço</button></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-E">
       <div class="step"><span class="n">E</span><h2>Indicadores complementares</h2></div>
       <p class="desc" data-tx="eDesc">Indicadores comuns a todas as clínicas (preencha os que a clínica controla) e até dois destaques próprios (ex.: atendimentos infantis, aulas de reposição, animais silvestres, atendimentos domiciliares).</p>
       <div class="fields">
@@ -326,7 +325,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sec-F">
       <div class="step"><span class="n">F</span><h2><span data-tx="fTit">Duplas ou equipes com mais atendimentos</span> <span class="chip">opcional</span></h2></div>
       <p class="desc" data-tx="fDesc">Até 8 duplas, equipes ou preceptores com maior volume no período.</p>
       <div class="tbl-wrap"><table class="ed" id="t-ranking"></table></div>
@@ -407,7 +406,7 @@ body.capturing .wrap{width:1180px;max-width:none}
         <div class="leitura" id="l-donut"></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="card-turmas">
       <h2 data-tx="cTit">Agendamentos por turma</h2>
       <p class="desc" data-tx="pTurDesc">Volume total e composição por situação, em cada período do curso</p>
       <div id="p-turmas"></div>
@@ -876,6 +875,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>
 (function(){
 "use strict";
+const ADM_PADRAO=["Passaporte Universitário","COUNI","Pagante","Filantropia","Bolsa Funcionário","Sem informação"];
+function admPadrao(){return ADM_PADRAO.map(l=>({label:l,pessoas:"",atend:""}));}
 const LS_KEY="painel-clinicas-rascunho-v1";
 
 const EXEMPLO={
@@ -907,7 +908,7 @@ function vazio(){
 }
 const clone=o=>JSON.parse(JSON.stringify(o));
 let state;
-try{const raw=localStorage.getItem(LS_KEY); state=raw?JSON.parse(raw):clone(EXEMPLO);}catch(e){state=clone(EXEMPLO);}
+try{const raw=localStorage.getItem(LS_KEY); state=raw?JSON.parse(raw):vazio(); if(state&&state.exemplo) state=vazio();}catch(e){state=vazio();}
 let viewingSent=null; // relatório aberto a partir da lista de enviados
 
 const $=id=>document.getElementById(id);
@@ -930,8 +931,7 @@ const TABLES={
   ranking:{cols:[["label","Dupla, equipe ou preceptor","text"],["total","Atendimentos","num"]],total:false},
   admissao:{cols:[["label","Forma de ingresso","text"],["pessoas","Atendidos (pessoas)","num"],["atend","Atendimentos","num"]],total:false,soma:true}
 };
-const ADM_PADRAO=["Passaporte Universitário","COUNI","Pagante","Filantropia","Bolsa Funcionário","Sem informação"];
-function admPadrao(){return ADM_PADRAO.map(l=>({label:l,pessoas:"",atend:""}));}
+
 function rowAg(r){return n(r.fin)+n(r.fal)+n(r.can)}
 function rowTotal(r){return rowAg(r)+n(r.esp)}
 const ST=[["fin","Finalizado"],["fal","Falta"],["can","Cancelado"],["esp","Sem agendamento"]];
@@ -944,6 +944,7 @@ function rot(m){
   r.sub=anual()?"Relatório anual de atendimentos clínicos":"Relatório de acompanhamento de atendimentos clínicos"; r.turma="Turma / período"; r.novos="Novos pacientes"; r.novosForm="Novos pacientes no período";
   if(r.vet){ r.novos="Novos animais"; r.novosForm="Novos animais no período"; }
   if(r.nucleo) Object.assign(r,{pac:"Pessoas atendidas",pacSub:"pessoas distintas",pacForm:"Pessoas atendidas (pessoas distintas)",serv:"Motivo da procura",servTitulo:"Atendimentos por motivo da procura",servDesc:"Volume de atendimentos por motivo da procura",servAdd:"+ Adicionar motivo",sub:anual()?"Relatório anual de atendimentos do núcleo":"Relatório de acompanhamento de atendimentos do núcleo",turma:"Curso",novos:"Novos atendidos",novosForm:"Novos atendidos no período"});
+  r.enxuto=m.campus==="Campus Maricá"&&/^(clínica escola de fisioterapia|clínica escola de nutrição|consultório de enfermagem|sep ·)/.test(nome);
   if(/^npj ·/.test(nome)) Object.assign(r,{npj:true,serv:"Área do Direito (assunto)",servTitulo:"Atendimentos por área do Direito",servDesc:"Volume de atendimentos por área do Direito (assunto do caso)",servAdd:"+ Adicionar área do Direito"});
   return r;
 }
@@ -987,6 +988,9 @@ function aplicarRotulos(){
   document.querySelectorAll("[data-tx]").forEach(el=>{const v=tx(el.dataset.tx); if(el.innerHTML!==v) el.innerHTML=v;});
   $("wrap-publico").hidden=!r.nucleo; $("wrap-admissao").hidden=!r.nucleo||!!r.npj; $("aviso-sigilo").hidden=!r.nucleo;
   $("aviso-sigilo").textContent=siglaDe(state.meta)==="NPJ"?"Relatório do NPJ: informe apenas números agregados. Não inclua nomes das partes, números de processo nem detalhes dos casos, em respeito ao sigilo profissional.":"Relatório de núcleo: informe apenas números agregados. Não inclua nomes, matrículas, laudos ou detalhes de casos das pessoas atendidas.";
+  ["sec-C","sec-E","sec-F"].forEach(id=>{$(id).hidden=!!r.enxuto;});
+  $("card-turmas").hidden=!!r.enxuto;
+  { let i=0; document.querySelectorAll("#v-preencher .card .step .n").forEach(el=>{ if(!el.closest(".card").hidden) el.textContent="ABCDEFGHIJ"[i++]; }); }
   renderEspec();
   { const le=document.querySelector('[data-tx="labEnc"]'); if(le&&siglaDe(state.meta)==="NAPP") le.textContent="Encaminhamentos (SEP e outros)"; }
   const sg=siglaDe(state.meta), dEl=document.querySelector('[data-tx="dDesc"]');
@@ -1119,7 +1123,7 @@ function datasDoAno(){const a=String(state.meta.ano||"").trim(); if(/^\d{4}$/.te
 function totalsOf(rows){const S=k=>rows.reduce((a,r)=>a+n(r[k]),0),f=S("fin"),l=S("fal"),c=S("can"),e=S("esp");return {fin:f,fal:l,can:c,esp:e,ag:f+l+c,total:f+l+c+e}}
 function checkTurmas(){
   const a=totalsOf(state.semanas).total,b=totalsOf(state.turmas).total,box=$("check-turmas");
-  if(!a&&!b){box.innerHTML="";return}
+  if((!a&&!b)||rot(state.meta).enxuto){box.innerHTML="";return}
   box.innerHTML=a===b?`<div class="ok">Total por ${tx("turma")} (${fmt(b)}) confere com o total ${anual()?"mensal":"semanal"}.</div>`:`<div class="alerta">O total por ${tx("turma")} (${fmt(b)}) está diferente do total ${anual()?"mensal":"semanal"} (${fmt(a)}). Confira antes de enviar.</div>`;
 }
 function clinicaNome(m){return m.clinica==="Outra"?(m.outra||"Clínica"):(m.clinica||"")}
@@ -1254,6 +1258,7 @@ function kpisBase(T,m,vazio){
   ];
   if(comEsp) k.push([fmt(T.esp),tx("esp"),pct(T.esp,T.total)+" do total"+(r.nucleo?" · sem horário marcado":" · demanda espontânea"),false]);
   const atendReal=T.fin+T.esp, media=r.nucleo&&n(m.pacientes)&&atendReal?(atendReal/n(m.pacientes)).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}):"";
+  if(r.enxuto) return k;
   k.push([n(m.pacientes)?fmt(m.pacientes):vazio,r.pac,media?`${r.pacSub} · média de ${media} atendimentos por pessoa`:r.pacSub,false]);
   return k;
 }
@@ -1341,8 +1346,15 @@ function admValidas(st,m){
   if(!rot(m).nucleo||rot(m).npj||!Array.isArray(st.admissao)) return [];
   return st.admissao.filter(r=>r.label&&(n(r.pessoas)||n(r.atend)));
 }
+function estadoEfetivo(){
+  if(!rot(state.meta).enxuto) return state;
+  const e=clone(state); e.turmas=[]; e.ranking=[]; e.destaques=[];
+  ["pacientes","novos","retornos","espera","encam","pubAlunos","pubDocentes","pubTecnicos","pubExternos","acomp"].forEach(k=>{e.meta[k]="";});
+  e.meta.espec={};
+  return e;
+}
 function renderPainel(){
-  const s=state, m=s.meta, T=totalsOf(s.semanas), TT=totalsOf(s.turmas);
+  const s=estadoEfetivo(), m=s.meta, T=totalsOf(s.semanas), TT=totalsOf(s.turmas);
   const aviso=[];
   if(viewingSent) aviso.push(`<div class="ok">Visualizando relatório enviado em ${new Date(viewingSent).toLocaleString("pt-BR")}. <button class="btn" type="button" id="btn-sair-envio" style="margin-left:8px">Voltar ao meu preenchimento</button></div>`);
   else if(s.exemplo) aviso.push(`<div class="alerta">Painel de <b>exemplo</b>. Os números são do relatório da Odontologia, com a divisão semanal por situação estimada apenas para ilustrar.</div>`);
@@ -1462,7 +1474,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"02/12/2026 v5",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"02/12/2026 v6",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
@@ -1479,7 +1491,7 @@ $("rasc-file").addEventListener("change",async e=>{
   }catch(err){ msgRasc("Este arquivo não é um rascunho do painel. Escolha o arquivo .json salvo pelo botão <b>Salvar rascunho em arquivo</b>.","alerta"); }
 });
 $("btn-limpar").onclick=()=>{viewingSent=null;state=vazio();save();fillForm();};
-$("btn-exemplo").onclick=()=>{viewingSent=null;state=clone(EXEMPLO);save();fillForm();};
+
 function loadDraft(){try{const raw=localStorage.getItem(LS_KEY);state=raw?JSON.parse(raw):clone(EXEMPLO);}catch(e){state=clone(EXEMPLO);}}
 
 /* ---------- Envio (db) ---------- */
@@ -1636,7 +1648,7 @@ async function gerarZip(btn){
 function montarPDF(){
   const {jsPDF}=window.jspdf;
   const pdf=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
-  const s=state, m=s.meta, T=totalsOf(s.semanas);
+  const s=estadoEfetivo(), m=s.meta, T=totalsOf(s.semanas);
   const PW=297, PH=210, M=12, CW=PW-M*2;
   const C={wine:[110,26,42],wine2:[138,34,53],gold:[184,137,47],goldSoft:[251,243,226],fin:[46,94,67],fal:[181,101,29],can:[122,31,46],esp:[74,102,128],fg:[35,26,28],muted:[111,98,102],soft:[241,235,227],line:[228,219,208],white:[255,255,255],pink:[230,201,207],bg:[246,243,239]};
   const fill=c=>pdf.setFillColor(c[0],c[1],c[2]);
