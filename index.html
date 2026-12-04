@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 02/12/2026 v6</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 04/12/2026</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 02/12/2026 v6 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 04/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -293,6 +293,12 @@ body.capturing .wrap{width:1180px;max-width:none}
         <label class="f"><span data-tx="labEsp">Lista de espera no fim do período</span> <input id="m-espera" type="number" min="0" inputmode="numeric"></label>
         <label class="f"><span data-tx="labEnc">Encaminhamentos a outros serviços</span> <input id="m-encam" type="number" min="0" inputmode="numeric"></label>
       </div>
+      <div id="wrap-tipos" hidden style="margin-top:14px">
+        <div class="hint" style="margin:0 0 4px;font-weight:600;color:var(--fg)">Atendimentos por tipo</div>
+        <p class="desc" style="margin:0 0 8px">Quantos atendimentos do período foram de cada tipo. O total deve bater com o total da seção B (realizados mais demanda espontânea).</p>
+        <div class="tbl-wrap"><table class="ed" id="t-tipos"></table></div>
+        <div class="row-actions"><button class="btn" type="button" data-add="tipos">+ Adicionar tipo</button></div>
+      </div>
       <div id="wrap-espec" hidden style="margin-top:14px">
         <div class="hint" style="margin:0 0 8px;font-weight:600;color:var(--fg)" id="espec-tit">Indicadores específicos do núcleo</div>
         <div class="fields" id="espec-campos"></div>
@@ -303,6 +309,7 @@ body.capturing .wrap{width:1180px;max-width:none}
           <label class="f">Alunos <input id="m-pub-alunos" type="number" min="0" inputmode="numeric"></label>
           <label class="f">Docentes <input id="m-pub-docentes" type="number" min="0" inputmode="numeric"></label>
           <label class="f">Técnico-administrativos <input id="m-pub-tecnicos" type="number" min="0" inputmode="numeric"></label>
+          <label class="f" id="f-pub-estagiarios" hidden>Estagiários <input id="m-pub-estagiarios" type="number" min="0" inputmode="numeric"></label>
           <label class="f">Comunidade externa <input id="m-pub-externos" type="number" min="0" inputmode="numeric"></label>
           <label class="f">Casos em acompanhamento contínuo <input id="m-acomp" type="number" min="0" inputmode="numeric"></label>
         </div>
@@ -333,7 +340,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
 
     <div class="card">
-      <div class="step"><span class="n">G</span><h2>Ações de extensão e evidências <span class="chip">opcional</span></h2></div>
+      <div class="step"><span class="n">G</span><h2><span id="g-tit">Ações de extensão e evidências</span> <span class="chip">opcional</span></h2></div>
       <p class="desc">Oficinas, rodas de conversa, ações de extensão e demais atividades do período, com fotos como evidência. Até 10 ações e 8 fotos por ação. No PDF, as fotos saem numeradas no Anexo I (registro fotográfico), e cada ação indica quais fotos são suas. As fotos não ficam salvas no rascunho: adicione-as logo antes de gerar o PDF.</p>
       <div id="acoes-lista" style="display:grid;gap:12px"></div>
       <div class="row-actions"><button class="btn" type="button" id="btn-add-acao">+ Adicionar ação</button></div>
@@ -877,6 +884,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 "use strict";
 const ADM_PADRAO=["Passaporte Universitário","COUNI","Pagante","Filantropia","Bolsa Funcionário","Sem informação"];
 function admPadrao(){return ADM_PADRAO.map(l=>({label:l,pessoas:"",atend:""}));}
+const TIPOS_PADRAO=["Atendimentos sociais individuais","Atendimentos sociais grupais","Ações de sala de espera","Encontros de supervisão de estágio de campo","Suporte em atividades e ações extensionistas"];
+function tiposPadrao(){return TIPOS_PADRAO.map(l=>({label:l,atend:""}));}
 const LS_KEY="painel-clinicas-rascunho-v1";
 
 const EXEMPLO={
@@ -902,9 +911,9 @@ const EXEMPLO={
 })();
 
 function vazio(){
-  return {exemplo:false,meta:{clinica:"",outra:"",campus:"",inicio:"",fim:"",semanas:"",resp:"",cargo:"",matr:"",pacientes:"",novos:"",retornos:"",espera:"",encam:"",pubAlunos:"",pubDocentes:"",pubTecnicos:"",pubExternos:"",acomp:"",tipo:"mensal",ano:"",mesRef:"",destAno:"",obs:"",fonte:""},
+  return {exemplo:false,meta:{clinica:"",outra:"",campus:"",inicio:"",fim:"",semanas:"",resp:"",cargo:"",matr:"",pacientes:"",novos:"",retornos:"",espera:"",encam:"",pubAlunos:"",pubDocentes:"",pubTecnicos:"",pubExternos:"",pubEstagiarios:"",acomp:"",tipo:"mensal",ano:"",mesRef:"",destAno:"",obs:"",fonte:""},
     semanas:[{label:"",fin:"",fal:"",can:""}],turmas:[{label:"",fin:"",fal:"",can:""}],servicos:[{label:"",total:""}],
-    destaques:[{titulo:"",valor:"",nota:""},{titulo:"",valor:"",nota:""}],ranking:[],acoes:[],admissao:admPadrao()};
+    destaques:[{titulo:"",valor:"",nota:""},{titulo:"",valor:"",nota:""}],ranking:[],acoes:[],admissao:admPadrao(),tipos:tiposPadrao()};
 }
 const clone=o=>JSON.parse(JSON.stringify(o));
 let state;
@@ -923,12 +932,13 @@ const dCurta=iso=>{if(!iso)return"";const [y,m,d]=iso.split("-");return `${+d} $
 function save(){ if(viewingSent) return; try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){} }
 
 /* ---------- Formulário ---------- */
-const META_IDS={clinica:"m-clinica",outra:"m-outra",campus:"m-campus",inicio:"m-inicio",fim:"m-fim",semanas:"m-semanas",resp:"m-resp",cargo:"m-cargo",matr:"m-matr",pacientes:"m-pacientes",novos:"m-novos",retornos:"m-retornos",espera:"m-espera",encam:"m-encam",pubAlunos:"m-pub-alunos",pubDocentes:"m-pub-docentes",pubTecnicos:"m-pub-tecnicos",pubExternos:"m-pub-externos",acomp:"m-acomp",ano:"m-ano",mesRef:"m-mesref",destAno:"m-destano",obs:"m-obs",fonte:"m-fonte"};
+const META_IDS={clinica:"m-clinica",outra:"m-outra",campus:"m-campus",inicio:"m-inicio",fim:"m-fim",semanas:"m-semanas",resp:"m-resp",cargo:"m-cargo",matr:"m-matr",pacientes:"m-pacientes",novos:"m-novos",retornos:"m-retornos",espera:"m-espera",encam:"m-encam",pubAlunos:"m-pub-alunos",pubDocentes:"m-pub-docentes",pubTecnicos:"m-pub-tecnicos",pubExternos:"m-pub-externos",pubEstagiarios:"m-pub-estagiarios",acomp:"m-acomp",ano:"m-ano",mesRef:"m-mesref",destAno:"m-destano",obs:"m-obs",fonte:"m-fonte"};
 const TABLES={
   semanas:{cols:[["label","Semana (ex.: 10/09 a 14/09)","text"],["fin","Finalizado","num"],["fal","Falta","num"],["can","Cancelado","num"],["esp","Sem agendamento","num"]],total:true},
   turmas:{cols:[["label","Turma / período","text"],["fin","Finalizado","num"],["fal","Falta","num"],["can","Cancelado","num"],["esp","Sem agendamento","num"]],total:true},
   servicos:{cols:[["label","Disciplina ou serviço","text"],["total","Agendamentos","num"]],total:false},
   ranking:{cols:[["label","Dupla, equipe ou preceptor","text"],["total","Atendimentos","num"]],total:false},
+  tipos:{cols:[["label","Tipo de atendimento","text"],["atend","Atendimentos","num"]],total:false,soma:true},
   admissao:{cols:[["label","Forma de ingresso","text"],["pessoas","Atendidos (pessoas)","num"],["atend","Atendimentos","num"]],total:false,soma:true}
 };
 
@@ -940,11 +950,12 @@ function rot(m){
   const r={pac:"Pacientes únicos",pacSub:"cadastros distintos",pacForm:"Pacientes únicos (cadastros distintos)",serv:"Disciplina ou serviço",servTitulo:"Atendimentos por disciplina ou serviço",servDesc:"Volume de agendamentos por componente curricular ou serviço",servAdd:"+ Adicionar disciplina ou serviço"};
   if(nome.includes("veterin")) Object.assign(r,{pac:"Animais atendidos",pacSub:"pacientes distintos",pacForm:"Animais atendidos (pacientes distintos)",vet:true});
   if(nome.includes("enfermagem")) Object.assign(r,{serv:"Procedimento",servTitulo:"Atendimentos por procedimento",servDesc:"Volume de atendimentos por tipo de procedimento",servAdd:"+ Adicionar procedimento"});
-  r.nucleo=/^(nae|napp|nai|naf|nupps|npj) ·/.test(nome);
+  r.nucleo=/^(nae|napp|nai|naf|nupss|npj) ·/.test(nome);
   r.sub=anual()?"Relatório anual de atendimentos clínicos":"Relatório de acompanhamento de atendimentos clínicos"; r.turma="Turma / período"; r.novos="Novos pacientes"; r.novosForm="Novos pacientes no período";
   if(r.vet){ r.novos="Novos animais"; r.novosForm="Novos animais no período"; }
   if(r.nucleo) Object.assign(r,{pac:"Pessoas atendidas",pacSub:"pessoas distintas",pacForm:"Pessoas atendidas (pessoas distintas)",serv:"Motivo da procura",servTitulo:"Atendimentos por motivo da procura",servDesc:"Volume de atendimentos por motivo da procura",servAdd:"+ Adicionar motivo",sub:anual()?"Relatório anual de atendimentos do núcleo":"Relatório de acompanhamento de atendimentos do núcleo",turma:"Curso",novos:"Novos atendidos",novosForm:"Novos atendidos no período"});
   r.enxuto=m.campus==="Campus Maricá"&&/^(clínica escola de fisioterapia|clínica escola de nutrição|consultório de enfermagem|sep ·)/.test(nome);
+  if(/^nupss ·/.test(nome)) Object.assign(r,{nupss:true,turma:"Setor / serviço / curso / extensão"});
   if(/^npj ·/.test(nome)) Object.assign(r,{npj:true,serv:"Área do Direito (assunto)",servTitulo:"Atendimentos por área do Direito",servDesc:"Volume de atendimentos por área do Direito (assunto do caso)",servAdd:"+ Adicionar área do Direito"});
   return r;
 }
@@ -975,7 +986,7 @@ function tx(k){
   if(anual()&&k==="bDesc"){const base=r.nucleo&&TX.bDesc[1]?TX.bDesc[1]:(TX0.bDesc||""); return base.replace("Uma linha por semana letiva.","Uma linha por mês do ano, com os totais de cada mês tirados dos registros da unidade (planilhas, sistema, livro de registro).");}
   return txBase(k);
 }
-function txBase(k){const r=rot(state.meta), v=TX[k]; return r.nucleo&&v[1]!=null?v[1]:(v[0]!=null?v[0]:(TX0[k]||""));}
+function txBase(k){const r=rot(state.meta), v=TX[k]; if(r.nupss&&k==="bDesc") return 'Uma linha por semana letiva. <b>Realizado</b>: atendimento concluído com a pessoa presente. <b>Demanda espontânea</b>: atendimento sem horário marcado, por procura direta no núcleo ou encaminhamento das clínicas e núcleos.'; if(r.nupss&&k==="cTit") return "Atendimentos por setor, serviço, curso ou extensão"; if(r.nupss&&k==="cDesc") return "Mesmos atendimentos da seção B, divididos pelo setor, serviço, curso ou extensão que originou a demanda (ex.: Clínica de Fisioterapia, NAE, Serviço Social). O total deve bater com o da seção B."; return r.nucleo&&v[1]!=null?v[1]:(v[0]!=null?v[0]:(TX0[k]||""));}
 const TX0={};
 document.querySelectorAll("[data-tx]").forEach(el=>{ if(!(el.dataset.tx in TX0)) TX0[el.dataset.tx]=el.innerHTML; });
 function aplicarRotulos(){
@@ -992,6 +1003,8 @@ function aplicarRotulos(){
   $("card-turmas").hidden=!!r.enxuto;
   { let i=0; document.querySelectorAll("#v-preencher .card .step .n").forEach(el=>{ if(!el.closest(".card").hidden) el.textContent="ABCDEFGHIJ"[i++]; }); }
   renderEspec();
+  $("wrap-tipos").hidden=!r.nupss; $("f-pub-estagiarios").hidden=!r.nupss;
+  $("g-tit").textContent=r.nupss?"Ações de extensão, de estágio supervisionado e evidências":"Ações de extensão e evidências";
   { const le=document.querySelector('[data-tx="labEnc"]'); if(le&&siglaDe(state.meta)==="NAPP") le.textContent="Encaminhamentos (SEP e outros)"; }
   const sg=siglaDe(state.meta), dEl=document.querySelector('[data-tx="dDesc"]');
   if(sg&&dEl&&ESPEC[sg].motivos) dEl.textContent=sg==="NPJ"?`Total de atendimentos por área do Direito, ou seja, o assunto de cada caso (ex.: ${ESPEC[sg].motivos}). Uma linha por área.`:`Total de atendimentos por motivo da procura (ex.: ${ESPEC[sg].motivos}).`;
@@ -1002,12 +1015,16 @@ function aplicarRotulos(){
   }
   $("lab-pac").textContent=r.pacForm; $("h-serv-form").textContent=r.servTitulo; $("h-serv-painel").textContent=r.servTitulo; $("btn-add-serv").textContent=r.servAdd;
   if(TABLES.servicos.cols[0][1]!==r.serv){TABLES.servicos.cols[0][1]=r.serv; renderTable("servicos");}
+  { const sc=r.nucleo?"Atendimentos":"Agendamentos"; if(TABLES.servicos.cols[1][1]!==sc){TABLES.servicos.cols[1][1]=sc; renderTable("servicos");} }
   if(TABLES.turmas.cols[0][1]!==r.turma){TABLES.turmas.cols[0][1]=r.turma; renderTable("turmas");}
   $("lab-novos").textContent=r.novosForm; $("h-sub").textContent=r.sub;
 }
 
+function semAgenda(){return !!rot(state.meta).nupss;}
+function colsOf(key){const c=TABLES[key].cols; return (semAgenda()&&(key==="semanas"||key==="turmas"))?c.filter(x=>x[0]!=="fal"&&x[0]!=="can"):c;}
+function stOf(){return semAgenda()?ST.filter(([f])=>f!=="fal"&&f!=="can"):ST;}
 function renderTable(key){
-  const cfg=TABLES[key], rows=state[key], t=$("t-"+key);
+  const cfg=Object.assign({},TABLES[key],{cols:colsOf(key)}), rows=state[key], t=$("t-"+key);
   let h="<thead><tr>"+cfg.cols.map(c=>`<th${c[2]==="num"?' style="text-align:right"':""}>${c[1]}</th>`).join("")+(cfg.total?'<th style="text-align:right">Total</th>':"")+"<th></th></tr></thead><tbody>";
   if(!rows.length) h+=`<tr><td colspan="${cfg.cols.length+2}" class="empty">Nenhuma linha. Use o botão abaixo para adicionar.</td></tr>`;
   rows.forEach((r,i)=>{
@@ -1018,7 +1035,7 @@ function renderTable(key){
   h+="</tbody>";
   if(cfg.total&&rows.length){
     const s=k=>rows.reduce((a,r)=>a+n(r[k]),0);
-    h+=`<tfoot><tr><td>Total</td>${ST.map(([f])=>`<td id="${key}-s-${f}">${fmt(s(f))}</td>`).join("")}<td id="${key}-st">${fmt(rows.reduce((a,r)=>a+rowTotal(r),0))}</td><td></td></tr></tfoot>`;
+    h+=`<tfoot><tr><td>Total</td>${stOf().map(([f])=>`<td id="${key}-s-${f}">${fmt(s(f))}</td>`).join("")}<td id="${key}-st">${fmt(rows.reduce((a,r)=>a+rowTotal(r),0))}</td><td></td></tr></tfoot>`;
   }
   if(cfg.soma&&rows.length){
     h+=`<tfoot><tr>${cfg.cols.map(([f,,type],j)=>`<td id="${key}-s-${f}"${type==="num"?' style="text-align:right"':""}>${j===0?"Total":fmt(rows.reduce((a,r)=>a+n(r[f]),0))}</td>`).join("")}<td></td></tr></tfoot>`;
@@ -1029,7 +1046,7 @@ function updateTotals(key){
   const rows=state[key];
   rows.forEach((r,i)=>{const c=$(`${key}-${i}-tot`); if(c) c.textContent=fmt(rowTotal(r));});
   const s=k=>rows.reduce((a,r)=>a+n(r[k]),0);
-  if($(key+"-st")){ST.forEach(([f])=>{$(`${key}-s-${f}`).textContent=fmt(s(f));}); $(key+"-st").textContent=fmt(rows.reduce((a,r)=>a+rowTotal(r),0));}
+  if($(key+"-st")){stOf().forEach(([f])=>{$(`${key}-s-${f}`).textContent=fmt(s(f));}); $(key+"-st").textContent=fmt(rows.reduce((a,r)=>a+rowTotal(r),0));}
 }
 
 function fillForm(){
@@ -1039,6 +1056,9 @@ function fillForm(){
   state.destaques.forEach((d,i)=>{$(`d${i}-titulo`).value=d.titulo??"";$(`d${i}-valor`).value=d.valor??"";$(`d${i}-nota`).value=d.nota??"";});
   $("m-tipo").value=state.meta.tipo==="anual"?"anual":"mensal";
   if(!Array.isArray(state.admissao)||!state.admissao.length) state.admissao=admPadrao();
+  if(/^NUPPS ·/.test(state.meta.clinica||"")) state.meta.clinica=state.meta.clinica.replace(/^NUPPS/,"NUPSS");
+  if(!Array.isArray(state.tipos)||!state.tipos.length) state.tipos=tiposPadrao();
+  if(state.meta.pubEstagiarios==null) state.meta.pubEstagiarios="";
   syncClinicaSelect();
   Object.keys(TABLES).forEach(renderTable);
   if(!Array.isArray(state.acoes)) state.acoes=[];
@@ -1094,7 +1114,7 @@ const UNIDADES={
   "Campus Maricá":{clinicas:["Clínica Escola de Fisioterapia","Clínica Escola de Nutrição","Consultório de Enfermagem","Clínica Veterinária de Medicina Veterinária","SEP · Serviço Escola de Psicologia"]},
   "Campus Saquarema":{clinicas:["Clínica Odontológica","Clínica Escola de Fisioterapia","Clínica Escola de Nutrição","Clínica Escola de Medicina Veterinária","Consultório de Enfermagem"]}
 };
-const NUCLEOS=["NAE · Núcleo de Acompanhamento do Estudante","NAPP · Núcleo de Apoio Psicopedagógico ao Aluno","NAI · Núcleo de Acessibilidade e Inclusão","NAF · Núcleo de Apoio Fiscal","NUPPS · Núcleo de Prática em Serviço Social"];
+const NUCLEOS=["NAE · Núcleo de Acompanhamento do Estudante","NAPP · Núcleo de Apoio Psicopedagógico ao Aluno","NAI · Núcleo de Acessibilidade e Inclusão","NAF · Núcleo de Apoio Fiscal","NUPSS · Núcleo de Prática em Serviço Social"];
 const NUCLEOS_CAMPUS={"Campus Maricá":NUCLEOS.concat(["NPJ · Núcleo de Prática Jurídica"]),"Campus Saquarema":NUCLEOS};
 const ROTULO_OPCAO={"Clínica Escola de Medicina Veterinária":"Clínica Escola de Medicina Veterinária (em construção)"};
 function unidadesDo(c){const u=UNIDADES[c]; return u?{clinicas:u.clinicas,nucleos:NUCLEOS_CAMPUS[c]}:{clinicas:[],nucleos:[]};}
@@ -1251,11 +1271,11 @@ async function juntarDocumentos(pdfBytes){
 function kpisBase(T,m,vazio){
   const r=rot(m), comEsp=T.esp>0, base=comEsp?" dos agendamentos":" do total";
   const k=[
-    [fmt(comEsp?T.total:T.ag),comEsp?(r.nucleo?"Atendimentos totais":"Registros totais"):(r.nucleo?"Atendimentos agendados":"Agendamentos totais"),comEsp?`${fmt(T.ag)} agendados · ${fmt(T.esp)} ${r.nucleo?"por demanda espontânea":"sem agendamento"}`:(m.inicio&&m.fim?`${dBR(m.inicio).slice(0,5)} a ${dBR(m.fim).slice(0,5)}`:""),false],
-    [fmt(T.fin),tx("fins"),pct(T.fin,T.ag)+base,false],
+    [fmt(comEsp?T.total:T.ag),comEsp?(r.nucleo?"Atendimentos totais":"Registros totais"):(r.nucleo?"Atendimentos agendados":"Agendamentos totais"),comEsp?`${fmt(T.ag)} ${r.nupss?"realizados":"agendados"} · ${fmt(T.esp)} ${r.nucleo?"por demanda espontânea":"sem agendamento"}`:(m.inicio&&m.fim?`${dBR(m.inicio).slice(0,5)} a ${dBR(m.fim).slice(0,5)}`:""),false],
+    [fmt(T.fin),tx("fins"),r.nupss?pct(T.fin,T.total)+" do total":pct(T.fin,T.ag)+base,false],
     [fmt(T.can),"Cancelados",pct(T.can,T.ag)+base,false],
     [fmt(T.fal),"Faltas",pct(T.fal,T.ag)+base,false]
-  ];
+  ].filter(x=>!(r.nupss&&(x[1]==="Cancelados"||x[1]==="Faltas")));
   if(comEsp) k.push([fmt(T.esp),tx("esp"),pct(T.esp,T.total)+" do total"+(r.nucleo?" · sem horário marcado":" · demanda espontânea"),false]);
   const atendReal=T.fin+T.esp, media=r.nucleo&&n(m.pacientes)&&atendReal?(atendReal/n(m.pacientes)).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}):"";
   if(r.enxuto) return k;
@@ -1303,11 +1323,15 @@ const ESPEC={
     ["cpf","Regularizações de CPF e cadastros","ex.: CPF suspenso, pendente ou com dados desatualizados"],
     ["estagiarios","Estagiários atuando no núcleo","ex.: alunos que fizeram atendimentos no núcleo no mês"]],
    motivos:"declaração de imposto de renda, CPF irregular, abertura ou baixa de MEI, emissão de certidões, dúvidas sobre tributos"},
-  NUPPS:{campos:[
+  NUPSS:{campos:[
     ["familias","Famílias ou pessoas da comunidade atendidas","ex.: famílias ou pessoas atendidas pelo serviço social no mês"],
     ["beneficios","Orientações sobre benefícios (CadÚnico, BPC e outros)","ex.: orientação para cadastro ou acesso a CadÚnico, BPC, Bolsa Família"],
     ["rede","Encaminhamentos à rede socioassistencial (CRAS, CREAS)","ex.: encaminhamentos a CRAS, CREAS ou Conselho Tutelar"],
-    ["estudos","Visitas ou estudos sociais realizados","ex.: visitas domiciliares ou estudos socioeconômicos"]],
+    ["estudos","Visitas ou estudos sociais realizados","ex.: visitas domiciliares ou estudos socioeconômicos"],
+    ["supervisao","Atendimentos para supervisão de estágio (em grupo ou individual)","ex.: acompanhamento direto, orientação técnica e avaliação das atividades realizadas no NUPSS"],
+    ["controle","Atividades externas e participação em espaços de controle social","ex.: fóruns municipais, conferências, reuniões de Conselhos de Direitos, palestras"],
+    ["extensao","Atividades extensionistas (externas e internas)","ex.: ações educativas, participativas e de devolutiva, construídas a partir de demandas reais e objetivos acadêmicos"],
+    ["tripartites","Reuniões tripartites e articuladas","ex.: coordenação de curso, supervisão do NUPSS e supervisão de estágio (análise conjunta, prioridades, replanejamento)"]],
    motivos:"acesso a benefícios sociais, CadÚnico, vulnerabilidade social, orientação sobre direitos, encaminhamento à rede de proteção"},
   NPJ:{campos:[
     ["acoes","Ações ajuizadas","ex.: petições iniciais protocoladas no mês (divórcio, alimentos, cobrança)"],
@@ -1337,9 +1361,9 @@ function kpisEspec(m){
 }
 function kpisPublico(m){
   if(!rot(m).nucleo) return [];
-  return [["pubAlunos","Alunos"],["pubDocentes","Docentes"],["pubTecnicos","Técnico-administrativos"],["pubExternos","Comunidade externa"],["acomp","Em acompanhamento contínuo"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
+  return [["pubAlunos","Alunos"],["pubDocentes","Docentes"],["pubTecnicos","Técnico-administrativos"],["pubEstagiarios","Estagiários"],["pubExternos","Comunidade externa"],["acomp","Em acompanhamento contínuo"]].filter(([f])=>m[f]!==""&&m[f]!=null&&!isNaN(Number(m[f]))).map(([f,l])=>[fmt(n(m[f])),l]);
 }
-function statusAtivos(T){return ST.filter(([f])=>f!=="esp"||T.esp>0)}
+function statusAtivos(T){return stOf().filter(([f])=>f!=="esp"||T.esp>0)}
 
 /* ---------- Painel ---------- */
 function admValidas(st,m){
@@ -1349,7 +1373,7 @@ function admValidas(st,m){
 function estadoEfetivo(){
   if(!rot(state.meta).enxuto) return state;
   const e=clone(state); e.turmas=[]; e.ranking=[]; e.destaques=[];
-  ["pacientes","novos","retornos","espera","encam","pubAlunos","pubDocentes","pubTecnicos","pubExternos","acomp"].forEach(k=>{e.meta[k]="";});
+  ["pacientes","novos","retornos","espera","encam","pubAlunos","pubDocentes","pubTecnicos","pubExternos","pubEstagiarios","acomp"].forEach(k=>{e.meta[k]="";});
   e.meta.espec={};
   return e;
 }
@@ -1406,7 +1430,7 @@ function renderPainel(){
       <ul>${statusAtivos(T).map(([f,l])=>`<li><span class="legend" style="margin:0;display:inline"><i class="c-${f}"></i></span>${l} <b>${fmt(T[f])} (${pct(T[f],T.total)})</b></li>`).join("")}</ul></div>`;
     $("l-donut").hidden=false;
     const comp=T.fal>T.can?"superam os Cancelamentos e merecem atenção no acompanhamento "+(rot(m).nucleo?"do núcleo":"da clínica"):"ficaram abaixo dos Cancelamentos";
-    $("l-donut").innerHTML=`<b>Leitura:</b> ${tx("fins")} somam ${pct(T.fin,T.ag)} da agenda; as Faltas (${pct(T.fal,T.ag)}) ${comp}.`+(T.esp?` Os atendimentos ${rot(m).nucleo?"por demanda espontânea":"sem agendamento"} representam ${pct(T.esp,T.total)} dos registros.`:"");
+    $("l-donut").innerHTML=semAgenda()?`<b>Leitura:</b> dos ${fmt(T.total)} atendimentos, ${fmt(T.fin)} (${pct(T.fin,T.total)}) foram realizados e ${fmt(T.esp)} (${pct(T.esp,T.total)}) vieram por demanda espontânea.`:`<b>Leitura:</b> ${tx("fins")} somam ${pct(T.fin,T.ag)} da agenda; as Faltas (${pct(T.fal,T.ag)}) ${comp}.`+(T.esp?` Os atendimentos ${rot(m).nucleo?"por demanda espontânea":"sem agendamento"} representam ${pct(T.esp,T.total)} dos registros.`:"");
   }
 
   // Turmas
@@ -1420,7 +1444,7 @@ function renderPainel(){
     const fal=(TA.length?TA:TR).reduce((a,r)=>tx(r,"fal")>tx(a,"fal")?r:a,(TA.length?TA:TR)[0]);
     const can=(TA.length?TA:TR).reduce((a,r)=>tx(r,"can")>tx(a,"can")?r:a,(TA.length?TA:TR)[0]);
     $("l-turmas").hidden=false;
-    $("l-turmas").innerHTML=`<b>Leitura:</b> ${esc(big.label)} concentra o maior volume (${fmt(rowTotal(big))}); a maior taxa de faltas é de ${esc(fal.label)} (${pct(n(fal.fal),rowAg(fal))}) e a maior taxa de cancelamentos é de ${esc(can.label)} (${pct(n(can.can),rowAg(can))}).`;
+    $("l-turmas").innerHTML=`<b>Leitura:</b> ${esc(big.label)} concentra o maior volume (${fmt(rowTotal(big))})`+(semAgenda()?".":`; a maior taxa de faltas é de ${esc(fal.label)} (${pct(n(fal.fal),rowAg(fal))}) e a maior taxa de cancelamentos é de ${esc(can.label)} (${pct(n(can.can),rowAg(can))}).`);
   }
 
   // Serviços
@@ -1474,7 +1498,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"02/12/2026 v6",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"04/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
@@ -1825,6 +1849,21 @@ function montarPDF(){
     y+=hBox+5;
   }
 
+  const TPp=(rot(m).nupss&&Array.isArray(s.tipos))?s.tipos.filter(r=>r.label&&n(r.atend)):[];
+  if(TPp.length){
+    const ta=TPp.reduce((a,r)=>a+n(r.atend),0), rh=6, hA=19+(TPp.length+1)*rh+3;
+    if(y+hA>PH-14) y=novaPagina();
+    caixa(M,y,CW,hA,"Atendimentos por tipo","Quantidade de atendimentos do período por tipo de atendimento");
+    const c1=M+6, c3=M+CW*0.62, c4=M+CW-6;
+    let yy=y+18; font(6.8,"bold"); ink(C.muted);
+    T_("Tipo de atendimento",c1,yy); T_("Atendimentos",c3,yy,{align:"right"}); T_("% do total",c4,yy,{align:"right"});
+    TPp.forEach((r,i)=>{yy+=rh; if(i%2===0){fill(C.bg); pdf.rect(M+4,yy-4,CW-8,rh,"F");} font(7.4); ink(C.fg); T_(String(r.label),c1,yy); T_(fmt(n(r.atend)),c3,yy,{align:"right"});
+      const w=40, bx=c4-w-16; fill(C.soft); pdf.roundedRect(bx,yy-2.6,w,3,0.8,0.8,"F"); fill(C.wine2); pdf.roundedRect(bx,yy-2.6,Math.max(1,ta?n(r.atend)/ta*w:0),3,0.8,0.8,"F"); T_(pct(n(r.atend),ta),c4,yy,{align:"right"});});
+    yy+=rh; fill(C.goldSoft); pdf.rect(M+4,yy-4,CW-8,rh,"F"); font(7.4,"bold"); ink(C.fg);
+    T_("Total",c1,yy); T_(fmt(ta),c3,yy,{align:"right"}); T_("100,0%",c4,yy,{align:"right"});
+    y+=hA+5;
+  }
+
   const ADp=admValidas(s,m);
   if(ADp.length){
     const tp=ADp.reduce((a,r)=>a+n(r.pessoas),0), ta=ADp.reduce((a,r)=>a+n(r.atend),0), rh=6, hA=19+(ADp.length+1)*rh+3;
@@ -1852,7 +1891,7 @@ function montarPDF(){
   if(AC.length){
     y=novaPagina();
     const part=AC.reduce((a,x)=>a+n(x.participantes),0);
-    font(14,"bold"); ink(C.wine2); T_("Ações de extensão e evidências",M,y+6);
+    font(14,"bold"); ink(C.wine2); T_(rot(m).nupss?"Ações de extensão, de estágio supervisionado e evidências":"Ações de extensão e evidências",M,y+6);
     font(8); ink(C.muted); T_(`${AC.length} ${AC.length===1?"ação registrada":"ações registradas"}`+(part?` · ${fmt(part)} participantes`:"")+" no período",M,y+11.5);
     y+=17;
     let num=0; const refs=[];
