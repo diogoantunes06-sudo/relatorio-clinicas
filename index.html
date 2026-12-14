@@ -147,7 +147,7 @@ body.capturing .wrap{width:1180px;max-width:none}
 .p-acao:first-child{border-top:0;margin-top:0;padding-top:0}
 .p-acao h3{font-family:var(--display);font-weight:700;font-size:15px;margin:0;color:var(--fg)}
 .p-acao .meta{color:var(--muted);font-size:12.5px}
-.p-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.p-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .p-fotos figure{margin:0;display:grid;gap:4px}
 .p-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px}
 .p-fotos figcaption{font-size:11.5px;color:var(--muted)}
@@ -1756,11 +1756,26 @@ function carregarScript(src){return new Promise((ok,err)=>{const sc=document.cre
 async function pdfjs(){ if(!window.pdfjsLib){ await carregarScript(PDFJS_URL); } window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER; return window.pdfjsLib; }
 const MESES_LOW=MESES_ANO.map(x=>x.toLowerCase());
 function numTxt(t){const v=String(t||"").replace(/\./g,"").replace(",","."); return /^-?\d+(\.\d+)?$/.test(v.trim())?Number(v):null;}
+async function descricoesAnexos(bytes){
+  const out={}; if(!window.PDFLib) return out;
+  try{
+    const {PDFDocument,PDFName,PDFArray,PDFDict}=window.PDFLib, d=await PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false});
+    const names=d.catalog.lookup(PDFName.of("Names")); const ef=names&&names.lookup(PDFName.of("EmbeddedFiles")); if(!ef) return out;
+    const txt=o=>{try{return o&&o.decodeText?o.decodeText():""}catch(e){return ""}};
+    const visita=node=>{ if(!node) return;
+      const arr=node.lookup(PDFName.of("Names"));
+      if(arr instanceof PDFArray) for(let i=0;i+1<arr.size();i+=2){ const fs=arr.lookup(i+1); if(fs instanceof PDFDict){ const nm=txt(fs.lookup(PDFName.of("UF")))||txt(fs.lookup(PDFName.of("F")))||txt(arr.lookup(i)); out[nm]=txt(fs.lookup(PDFName.of("Desc"))); } }
+      const kids=node.lookup(PDFName.of("Kids")); if(kids instanceof PDFArray) for(let i=0;i<kids.size();i++) visita(kids.lookup(i)); };
+    visita(ef);
+  }catch(e){}
+  return out;
+}
 async function lerRelatorioPDF(file){
-  const lib=await pdfjs(), doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const bytes=new Uint8Array(await file.arrayBuffer()), descs=await descricoesAnexos(bytes.slice());
+  const lib=await pdfjs(), doc=await lib.getDocument({data:bytes}).promise;
   let anexos={}; try{ anexos=(await doc.getAttachments())||{}; }catch(e){}
   const res={arquivo:file.name,fotos:[]};
-  Object.values(anexos).forEach(a=>{ const nm=a.filename||""; if(nm==="dados-relatorio.json"){ try{ res.json=JSON.parse(new TextDecoder().decode(a.content)); }catch(e){} } else if(/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(nm)) res.fotos.push({nome:nm,bytes:a.content,desc:a.description||""}); });
+  Object.values(anexos).forEach(a=>{ const nm=a.filename||""; if(nm==="dados-relatorio.json"){ try{ res.json=JSON.parse(new TextDecoder().decode(a.content)); }catch(e){} } else if(/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(nm)) res.fotos.push({nome:nm,bytes:a.content,desc:a.description||descs[nm]||""}); });
   const pg=await doc.getPage(1), tc=await pg.getTextContent(), it=tc.items.map(x=>String(x.str).trim()).filter(Boolean);
   res.itens=it;
   const per=it.join(" ").match(/(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) de (\d{4})/i);
