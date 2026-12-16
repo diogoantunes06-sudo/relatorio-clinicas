@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 14/12/2026</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 16/12/2026</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 14/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 16/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -399,7 +399,7 @@ body.capturing .wrap{width:1180px;max-width:none}
 
     <div class="card" id="sec-G">
       <div class="step"><span class="n">G</span><h2><span id="g-tit">Ações de extensão e evidências</span> <span class="chip">opcional</span></h2></div>
-      <p class="desc">Oficinas, rodas de conversa, ações de extensão e demais atividades do período, com fotos como evidência. Até 10 ações e 8 fotos por ação. No PDF, as fotos saem numeradas no Anexo I (registro fotográfico), e cada ação indica quais fotos são suas. As fotos não ficam salvas no rascunho: adicione-as logo antes de gerar o PDF.</p>
+      <p class="desc">Oficinas, rodas de conversa, ações de extensão e demais atividades do período, com fotos como evidência. Até 10 ações (40 no relatório anual) e 8 fotos por ação. No PDF, as fotos saem numeradas no Anexo I (registro fotográfico), e cada ação indica quais fotos são suas. As fotos não ficam salvas no rascunho: adicione-as logo antes de gerar o PDF.</p>
       <div id="acoes-lista" style="display:grid;gap:12px"></div>
       <div class="row-actions"><button class="btn" type="button" id="btn-add-acao">+ Adicionar ação</button></div>
     </div>
@@ -1226,6 +1226,8 @@ const MES_OPC=(()=>{const o=[];for(let y=2026;y<=2027;y++)for(let m=1;m<=12;m++)
 function rotMes(v){if(!v)return"";const [y,m]=v.split("-");return `${MESES_ANO[+m-1]} de ${y}`;}
 function popularMeses(){const sel=$("m-mesref"); if(sel.options.length) return; sel.innerHTML='<option value="">Selecione o mês</option>'+MES_OPC.map(v=>`<option value="${v}">${rotMes(v)}</option>`).join("");}
 function datasDoMes(){const v=state.meta.mesRef; if(!/^\d{4}-\d{2}$/.test(v||""))return; const [y,m]=v.split("-").map(Number); const ult=new Date(y,m,0).getDate(); state.meta.inicio=`${v}-01`; state.meta.fim=`${v}-${String(ult).padStart(2,"0")}`;}
+function anoParcial(m){return !!(m.ano&&m.inicio&&m.fim&&(m.inicio!==m.ano+"-01-01"||m.fim!==m.ano+"-12-31"));}
+function rotAnual(m){return anoParcial(m)?`${dBR(m.inicio)} a ${dBR(m.fim)}`:`Ano de ${m.ano||""}`;}
 function datasDoAno(){const a=String(state.meta.ano||"").trim(); if(/^\d{4}$/.test(a)){state.meta.inicio=a+"-01-01"; state.meta.fim=a+"-12-31";}}
 function totalsOf(rows){const S=k=>rows.reduce((a,r)=>a+n(r[k]),0),f=S("fin"),l=S("fal"),c=S("can"),e=S("esp");return {fin:f,fal:l,can:c,esp:e,ag:f+l+c,total:f+l+c+e}}
 function checkTurmas(){
@@ -1245,7 +1247,7 @@ function renderHeader(){
 
 /* ---------- Ações de extensão ---------- */
 const TIPOS=["Oficina","Roda de conversa","Ação de extensão","Palestra","Campanha","Mutirão","Acolhimento","Capacitação","Outro"];
-const MAX_ACOES=10, MAX_FOTOS=8;
+const MAX_FOTOS=8; function maxAcoes(){return anual()?40:10;}
 document.addEventListener("click",e=>{ if(e.target&&e.target.id==="btn-import") $("import-file").click(); });
 document.addEventListener("change",e=>{ if(e.target&&e.target.id==="import-file"){ const fs=[...e.target.files]; e.target.value=""; if(fs.length) importarMensais(fs).catch(err=>{const b=$("import-msg"); b.hidden=false; b.className="alerta"; b.innerHTML="Não foi possível importar: "+esc(err.message||String(err));}); } });
 const FOTOS={}; // id da ação -> [{src,w,h,legenda}] (somente em memória)
@@ -1274,7 +1276,7 @@ function renderAcoes(){
         </div>
       </div>
     </div>`}).join(""):'<p class="empty">Nenhuma ação cadastrada. Use o botão abaixo para incluir a primeira.</p>';
-  $("btn-add-acao").hidden=L.length>=MAX_ACOES;
+  $("btn-add-acao").hidden=L.length>=maxAcoes();
 }
 function comprimir(file){
   return new Promise((res,rej)=>{
@@ -1307,7 +1309,7 @@ document.addEventListener("click",e=>{
   if(rmA){const i=+rmA.dataset.acaoRm, a=state.acoes[i]; if(a) delete FOTOS[a.id]; state.acoes.splice(i,1); save(); renderAcoes();}
   if(rmF){const l=FOTOS[rmF.dataset.fotoRm]; if(l){l.splice(+rmF.dataset.j,1); renderAcoes();}}
 });
-$("btn-add-acao").onclick=()=>{ if(!Array.isArray(state.acoes)) state.acoes=[]; if(state.acoes.length>=MAX_ACOES) return; const a=novaAcao(); state.acoes.push(a); save(); renderAcoes(); const f=$(`ac-${a.id}-titulo`); f&&f.focus(); };
+$("btn-add-acao").onclick=()=>{ if(!Array.isArray(state.acoes)) state.acoes=[]; if(state.acoes.length>=maxAcoes()) return; const a=novaAcao(); state.acoes.push(a); save(); renderAcoes(); const f=$(`ac-${a.id}-titulo`); f&&f.focus(); };
 function acoesValidas(){return (state.acoes||[]).filter(a=>a.titulo||a.descricao||(FOTOS[a.id]||[]).length)}
 
 /* ---------- Documentos complementares ---------- */
@@ -1604,7 +1606,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"14/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"16/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
@@ -1816,7 +1818,7 @@ async function importarMensais(files){
       ["tipos","admissao",...XT_ALL.map(x=>x.key)].forEach(k=>{ if(k==="x_mes") return; const cols=(TABLES[k]?TABLES[k].cols:[]).slice(1).map(c=>c[0]); if(Array.isArray(state[k])) somarLinhas(state[k],D[k],cols); });
       if(D.meta&&D.meta.espec){ state.meta.espec=state.meta.espec||{}; Object.entries(D.meta.espec).forEach(([k,v])=>{ if(n(v)) state.meta.espec[k]=String(n(state.meta.espec[k])+n(v)); }); }
       ["novos","retornos","encam","acomp"].forEach(k=>{ if(D.meta&&n(D.meta[k])) state.meta[k]=String(n(state.meta[k])+n(D.meta[k])); });
-      (D.acoes||[]).forEach(a=>{ if(!a||!(a.titulo||a.descricao)) return; if((state.acoes||[]).length>=MAX_ACOES) return; const na=Object.assign(novaAcao(),a,{id:novaAcao().id}); state.acoes.push(na); a._novo=na.id; });
+      (D.acoes||[]).forEach(a=>{ if(!a||!(a.titulo||a.descricao)) return; if((state.acoes||[]).length>=maxAcoes()) return; const na=Object.assign(novaAcao(),a,{id:novaAcao().id}); state.acoes.push(na); a._novo=na.id; });
     }else semDados.push(MESES_ANO[r.mes-1]);
     // fotos
     if(r.fotos.length){
@@ -1825,7 +1827,7 @@ async function importarMensais(files){
       for(const [g,lista] of Object.entries(grupos)){
         let alvo=null;
         if(D&&Array.isArray(D.acoes)){ const val=D.acoes.filter(a=>a&&(a.titulo||a.descricao)); const a=val[+g-1]; if(a&&a._novo) alvo=state.acoes.find(x=>x.id===a._novo); }
-        if(!alvo){ if((state.acoes||[]).length>=MAX_ACOES) continue; const tit=(lista[0].desc.match(/Ação \d+: ([^·]+)/)||[])[1]; alvo=Object.assign(novaAcao(),{titulo:(tit||`Ação ${g}`).trim()+` (${MESES_ANO[r.mes-1]})`}); state.acoes.push(alvo); }
+        if(!alvo){ if((state.acoes||[]).length>=maxAcoes()) continue; const tit=(lista[0].desc.match(/Ação \d+: ([^·]+)/)||[])[1]; alvo=Object.assign(novaAcao(),{titulo:(tit||`Ação ${g}`).trim()+` (${MESES_ANO[r.mes-1]})`}); state.acoes.push(alvo); }
         const fl=FOTOS[alvo.id]||(FOTOS[alvo.id]=[]);
         for(const f of lista){ if(fl.length>=MAX_FOTOS) break; try{ const ext=f.nome.split(".").pop().toLowerCase(); const ph=await comprimir(new File([f.bytes],f.nome,{type:MIME[ext]||"image/jpeg"})); const lg=(f.desc.split(" · ")[2]||""); if(lg) ph.legenda=lg; fl.push(ph); fotosN++; }catch(e){} }
       }
@@ -2028,8 +2030,21 @@ function montarPDF(){
   // Disciplinas e ranking
   const SV=s.servicos.filter(r=>n(r.total)>0).slice().sort((a,b)=>n(b.total)-n(a.total));
   const RK=s.ranking.filter(r=>r.label&&n(r.total)>0).sort((a,b)=>n(b.total)-n(a.total)).slice(0,8);
-  if(SV.length||RK.length){
+  const rowH0=6.2, maxRowsPag=Math.floor((PH-14-M-17-14)/rowH0);
+  if(SV.length>maxRowsPag){
+    const lSv=leituraDe("l-servicos"), max=n(SV[0].total), wS=CW, lw=Math.min(110,wS*0.45), bx=M+6+lw+3, bwMax=wS-lw-6-3-16;
+    for(let ini=0;ini<SV.length;ini+=maxRowsPag){
+      const parte=SV.slice(ini,ini+maxRowsPag), ult=ini+maxRowsPag>=SV.length, hB=17+parte.length*rowH0+(ult?alturaLeitura(wS-10,lSv):0)+6;
+      if(y+hB>PH-14) y=novaPagina();
+      caixa(M,y,wS,hB,rot(m).servTitulo+(ini?" (continuação)":""),rot(m).servDesc);
+      parte.forEach((r,i)=>{const yy=y+18+i*rowH0; font(6.6); ink(C.fg); T_(wrap(r.label,lw)[0],M+6,yy+2.4); fill(C.soft); pdf.roundedRect(bx,yy,bwMax,3.2,1.6,1.6,"F"); fill(C.wine2); pdf.roundedRect(bx,yy,Math.max(1.5,n(r.total)/max*bwMax),3.2,1.6,1.6,"F"); font(7,"bold"); T_(fmt(n(r.total)),M+wS-5,yy+2.4,{align:"right"});});
+      if(ult) leitura(M+5,y+18+parte.length*rowH0+1,wS-10,lSv);
+      y+=hB+5;
+    }
+  }
+  if((SV.length&&SV.length<=maxRowsPag)||RK.length){
     const lSv=leituraDe("l-servicos");
+    if(SV.length>maxRowsPag) SV.length=0;
     const wS=RK.length?CW*0.6:CW, wR=CW-wS-5;
     const rowH=6.2;
     const hS=SV.length?17+SV.length*rowH+alturaLeitura(wS-10,lSv)+6:0;
