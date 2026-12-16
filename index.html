@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 16/12/2026 v3</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 16/12/2026 v4</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 16/12/2026 v3 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 16/12/2026 v4 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -1116,7 +1116,7 @@ function renderTable(key){
   rows.forEach((r,i)=>{
     h+="<tr>"+cfg.cols.map(([f,lab,type])=>`<td class="${type==="num"?"num":""}"><input id="${key}-${i}-${f}" data-k="${key}" data-i="${i}" data-f="${f}" aria-label="${esc(lab)} linha ${i+1}" ${type==="num"?'type="number" min="0" inputmode="numeric"':'type="text"'} value="${esc(r[f]??"")}"></td>`).join("")+
       (cfg.total?`<td class="tot" id="${key}-${i}-tot">${fmt(rowTotal(r))}</td>`:"")+
-      `<td><button class="rm" type="button" data-rm="${key}" data-i="${i}" aria-label="Remover linha ${i+1}">×</button></td></tr>`;
+      `<td>${key==="semanas"&&anual()?"":`<button class="rm" type="button" data-rm="${key}" data-i="${i}" aria-label="Remover linha ${i+1}">×</button>`}</td></tr>`;
   });
   h+="</tbody>";
   if(cfg.total&&rows.length){
@@ -1135,7 +1135,16 @@ function updateTotals(key){
   if($(key+"-st")){stOf().forEach(([f])=>{$(`${key}-s-${f}`).textContent=fmt(s(f));}); $(key+"-st").textContent=fmt(rows.reduce((a,r)=>a+rowTotal(r),0));}
 }
 
+// No anual, a seção B sempre tem os 12 meses (repõe meses apagados sem perder os números já digitados)
+function garantirMeses(){
+  if(!anual()) return;
+  const atual=Array.isArray(state.semanas)?state.semanas:[];
+  const porNome={}; atual.forEach(r=>{ if(r&&r.label) porNome[String(r.label).trim().toLowerCase()]=r; });
+  if(atual.length===12&&MESES_ANO.every((m,i)=>atual[i]&&String(atual[i].label).trim().toLowerCase()===m.toLowerCase())) return;
+  state.semanas=MESES_ANO.map(m=>porNome[m.toLowerCase()]||{label:m,fin:"",fal:"",can:"",esp:""});
+}
 function fillForm(){
+  garantirMeses();
   popularMeses();
   if(state.meta.tipo!=="anual"&&!state.meta.mesRef&&state.meta.inicio&&state.meta.fim&&state.meta.inicio.slice(0,7)===state.meta.fim.slice(0,7)) state.meta.mesRef=state.meta.inicio.slice(0,7);
   for(const [k,id] of Object.entries(META_IDS)) $(id).value=state.meta[k]??"";
@@ -1614,7 +1623,7 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"16/12/2026 v3",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false}),fotos:fotosSerial()};
+    const m=state.meta, dados={versao:"16/12/2026 v4",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false}),fotos:fotosSerial()};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
     msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. As fotos vão junto no rascunho; documentos anexados não.","ok");
