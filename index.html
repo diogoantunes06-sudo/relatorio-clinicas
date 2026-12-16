@@ -183,7 +183,7 @@ body.capturing .wrap{width:1180px;max-width:none}
       <label class="lembrar"><input id="lg-lembrar" type="checkbox"> Manter conectado neste computador</label>
       <p class="login-erro" id="lg-erro" hidden>Usuário ou senha incorretos. Confira e tente de novo.</p>
       <button class="btn primary" type="submit">Entrar</button>
-      <p class="hint" style="margin:0;text-align:center">Versão 16/12/2026</p>
+      <p class="hint" style="margin:0;text-align:center">Versão 16/12/2026 v3</p>
     </div>
   </form>
 </div>
@@ -203,7 +203,7 @@ body.capturing .wrap{width:1180px;max-width:none}
     </div>
   </header>
 
-  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 16/12/2026 · em caso de dúvida, informe a versão ao suporte</p>
+  <p class="hint" style="margin:-8px 0 0;text-align:right">Versão 16/12/2026 v3 · em caso de dúvida, informe a versão ao suporte</p>
   <nav class="tabs" role="tablist" aria-label="Seções">
     <button class="tab" role="tab" id="tab-preencher" data-v="preencher" aria-selected="true">1. Preencher</button>
     <button class="tab" role="tab" id="tab-painel" data-v="painel" aria-selected="false">2. Painel gerado</button>
@@ -1250,12 +1250,20 @@ const TIPOS=["Oficina","Roda de conversa","Ação de extensão","Palestra","Camp
 const MAX_FOTOS=8; function maxAcoes(){return anual()?40:10;}
 document.addEventListener("click",e=>{ if(e.target&&e.target.id==="btn-import") $("import-file").click(); });
 document.addEventListener("change",e=>{ if(e.target&&e.target.id==="import-file"){ const fs=[...e.target.files]; e.target.value=""; if(fs.length) importarMensais(fs).catch(err=>{const b=$("import-msg"); b.hidden=false; b.className="alerta"; b.innerHTML="Não foi possível importar: "+esc(err.message||String(err));}); } });
-const FOTOS={}; // id da ação -> [{src,w,h,legenda}] (somente em memória)
+const FOTOS={}; // id da ação -> [{src,w,h,legenda}]
+// Fotos guardadas no navegador (IndexedDB) para não se perderem ao recarregar a página
+function idb(){return new Promise((ok,err)=>{try{const r=indexedDB.open("painel-clinicas-fotos",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>err(r.error);}catch(e){err(e)}});}
+function fotosSerial(){const ids=new Set((state.acoes||[]).map(a=>a.id)), o={}; Object.entries(FOTOS).forEach(([k,l])=>{ if(ids.has(k)&&l&&l.length) o[k]=l.map(f=>({src:f.src,w:f.w,h:f.h,legenda:f.legenda||"",nome:f.orig?f.orig.name:(f.nome||"")})); }); return o;}
+function fotosRestaurar(o){ if(!o) return 0; let n=0; Object.entries(o).forEach(([k,l])=>{ if(!Array.isArray(l)) return; FOTOS[k]=l.map(f=>({src:f.src,w:f.w,h:f.h,legenda:f.legenda||"",nome:f.nome||""})); n+=l.length; }); return n; }
+let _tFotos=null;
+function guardarFotos(){ clearTimeout(_tFotos); _tFotos=setTimeout(async()=>{ try{ const db=await idb(), tx=db.transaction("kv","readwrite"); tx.objectStore("kv").put(fotosSerial(),"fotos"); }catch(e){} },700); }
+async function lerFotosGuardadas(){ try{ const db=await idb(); return await new Promise(ok=>{const r=db.transaction("kv").objectStore("kv").get("fotos"); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>ok(null);}); }catch(e){ return null; } }
 const ACAO_CAMPOS=[["titulo","Título da ação","text","Ex.: Oficina de higiene bucal na Escola Municipal X"],["data","Data","date",""],["local","Local","text","Ex.: Escola Municipal X, Saquarema"],["participantes","Participantes / pessoas atendidas","num",""],["publico","Público-alvo","text","Ex.: alunos do ensino fundamental"],["parceiro","Parceiro envolvido","text","Ex.: Secretaria Municipal de Saúde"],["responsavel","Curso / professor responsável","text","Ex.: Odontologia, Prof. Fulano"]];
 function novaAcao(){return {id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo:"Oficina",titulo:"",data:"",local:"",participantes:"",publico:"",parceiro:"",responsavel:"",descricao:""}}
 function totalFotos(){return (state.acoes||[]).reduce((a,x)=>a+(FOTOS[x.id]||[]).length,0)}
 function syncZip(){const t=totalFotos(); ["btn-zip","btn-zip2"].forEach(id=>{const b=$(id); if(b){b.hidden=!t; b.textContent=`Baixar fotos (ZIP, ${t} ${t===1?"foto":"fotos"})`;}});}
 function renderAcoes(){
+  guardarFotos();
   syncZip();
   const box=$("acoes-lista"); if(!box) return;
   const L=state.acoes||[];
@@ -1293,7 +1301,7 @@ function comprimir(file){
 document.addEventListener("input",e=>{
   const el=e.target;
   if(el.dataset.ac!==undefined){const a=state.acoes[+el.dataset.ac]; if(a){a[el.dataset.acf]=el.value; save(); if(el.dataset.acf==="titulo"){const h=el.closest(".acao").querySelector(".acao-head b"); h.textContent=`Ação ${+el.dataset.ac+1}${el.value?": "+el.value:""}`;}}}
-  if(el.dataset.leg){const f=(FOTOS[el.dataset.leg]||[])[+el.dataset.j]; if(f) f.legenda=el.value;}
+  if(el.dataset.leg){const f=(FOTOS[el.dataset.leg]||[])[+el.dataset.j]; if(f){ f.legenda=el.value; guardarFotos(); }}
 });
 document.addEventListener("change",async e=>{
   const el=e.target;
@@ -1606,10 +1614,10 @@ $("btn-ver").onclick=()=>{show("painel");window.scrollTo(0,0)};
 function msgRasc(h,k){const b=$("rasc-msg"); b.hidden=false; b.className=k; b.innerHTML=h; setTimeout(()=>{b.hidden=true;},8000);}
 $("btn-rasc-salvar").onclick=async()=>{
   try{
-    const m=state.meta, dados={versao:"16/12/2026",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false})};
+    const m=state.meta, dados={versao:"16/12/2026 v3",salvoEm:new Date().toISOString(),state:Object.assign(clone(state),{exemplo:false}),fotos:fotosSerial()};
     const nome=["Rascunho",(clinicaNome(m)||"").split(" · ")[0],(m.campus||"").replace("Campus ",""),m.tipo==="anual"?m.ano:(m.mesRef||"")].filter(Boolean).join("_").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";
     await baixar(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}),nome);
-    msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. Fotos e documentos anexados não vão no rascunho.","ok");
+    msgRasc("Rascunho salvo em Downloads. Para continuar em outro computador, use <b>Abrir rascunho</b> e escolha esse arquivo. As fotos vão junto no rascunho; documentos anexados não.","ok");
   }catch(e){ msgRasc("Não foi possível salvar o rascunho agora. Tente de novo.","alerta"); }
 };
 $("rasc-file").addEventListener("change",async e=>{
@@ -1618,11 +1626,12 @@ $("rasc-file").addEventListener("change",async e=>{
     const d=JSON.parse(await f.text()), st=d&&d.state;
     if(!st||!st.meta||!Array.isArray(st.semanas)) throw new Error("formato");
     viewingSent=null; state=Object.assign(vazio(),st); state.meta=Object.assign(vazio().meta,st.meta); state.exemplo=false;
+    const nf=fotosRestaurar(d.fotos);
     save(); fillForm(); show("preencher");
-    msgRasc("Rascunho aberto. Confira os dados e, se houver, adicione de novo as fotos e os documentos.","ok");
+    msgRasc(nf?`Rascunho aberto, com ${nf} ${nf===1?"foto":"fotos"}. Confira os dados e, se houver, adicione de novo os documentos.`:"Rascunho aberto. Confira os dados e, se houver, adicione de novo as fotos e os documentos.","ok");
   }catch(err){ msgRasc("Este arquivo não é um rascunho do painel. Escolha o arquivo .json salvo pelo botão <b>Salvar rascunho em arquivo</b>.","alerta"); }
 });
-$("btn-limpar").onclick=()=>{viewingSent=null;state=vazio();save();fillForm();};
+$("btn-limpar").onclick=()=>{viewingSent=null;state=vazio();Object.keys(FOTOS).forEach(k=>delete FOTOS[k]);save();fillForm();guardarFotos();};
 
 function loadDraft(){try{const raw=localStorage.getItem(LS_KEY);state=raw?JSON.parse(raw):clone(EXEMPLO);}catch(e){state=clone(EXEMPLO);}}
 
@@ -1739,9 +1748,10 @@ function listaFotos(){
     num++;
     let ext="jpg"; if(f.orig){const e=(f.orig.name.split(".").pop()||"").toLowerCase(); if(/^[a-z0-9]{2,5}$/.test(e)) ext=e;}
     const nome=`Foto_${String(num).padStart(2,"0")}_Acao${i+1}_${slugF(f.legenda||a.titulo||a.tipo)||"foto"}.${ext}`;
+    const reduzida=()=>Uint8Array.from(atob(f.src.split(",")[1]),c=>c.charCodeAt(0));
     out.push({num,acao:i+1,a,f,nome,
-      orig:async()=>new Uint8Array(await f.orig.arrayBuffer()),
-      reduzida:()=>Uint8Array.from(atob(f.src.split(",")[1]),c=>c.charCodeAt(0))});
+      orig:async()=>{ try{ if(f.orig) return new Uint8Array(await f.orig.arrayBuffer()); }catch(e){} return reduzida(); },
+      reduzida});
   }));
   return out;
 }
@@ -2259,6 +2269,7 @@ if(location.protocol==="file:"||/github\.io$/i.test(location.hostname)){
 
 /* ---------- Início ---------- */
 fillForm();
+lerFotosGuardadas().then(o=>{ if(!o) return; const ids=new Set((state.acoes||[]).map(a=>a.id)); Object.keys(o).forEach(k=>{ if(!ids.has(k)) delete o[k]; }); if(fotosRestaurar(o)) renderAcoes(); });
 show((location.hash||"").slice(1)||"preencher");
 })();
 (function(){
